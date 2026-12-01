@@ -57,7 +57,7 @@ export default function OrderDetailModals({
       )}
 
       {orderActionModal.isOpen && orderActionModal.order && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 text-center shadow-2xl border border-slate-100 animate-in zoom-in-95 duration-200 relative">
             <button
               type="button"
@@ -384,10 +384,13 @@ export default function OrderDetailModals({
                 {selectedOrder.payment_status !== 'PAID' && selectedOrder.order_status !== 'DA_HUY' && (
                   <button
                     onClick={() => {
+                      const isVietQrPending = selectedOrder.payment_method === 'VIETQR' && ['CHO_XAC_NHAN', 'CHO_THANH_TOAN'].includes(selectedOrder.order_status);
                       requestConfirm({
-                        title: 'Xác Nhận Đã Thu Tiền',
-                        message: `Xác nhận đã thu đủ ${parseFloat(selectedOrder.total_amount || 0).toLocaleString('vi-VN')} đ cho đơn ${selectedOrder.order_code}?`,
-                        confirmText: 'Xác nhận thu tiền',
+                        title: isVietQrPending ? 'Xác Nhận Đã Thu Tiền & Duyệt Đơn' : 'Xác Nhận Đã Thu Tiền',
+                        message: isVietQrPending
+                          ? `Xác nhận đã nhận đủ ${parseFloat(selectedOrder.total_amount || 0).toLocaleString('vi-VN')} đ chuyển khoản cho đơn #${selectedOrder.order_code}? Đơn hàng sẽ được tự động DUYỆT ĐƠN và tạo vận đơn đóng gói!`
+                          : `Xác nhận đã thu đủ ${parseFloat(selectedOrder.total_amount || 0).toLocaleString('vi-VN')} đ cho đơn ${selectedOrder.order_code}?`,
+                        confirmText: isVietQrPending ? 'Xác nhận thu tiền & Duyệt đơn' : 'Xác nhận thu tiền',
                         type: 'success',
                         onConfirm: () => handleUpdateOrderStatus(
                           selectedOrder.order_code,
@@ -399,11 +402,14 @@ export default function OrderDetailModals({
                     }}
                     className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold cursor-pointer transition shadow-sm"
                   >
-                    ✓ Đã thu tiền
+                    {selectedOrder.payment_method === 'VIETQR' && ['CHO_XAC_NHAN', 'CHO_THANH_TOAN'].includes(selectedOrder.order_status)
+                      ? '✓ Đã thu tiền & Duyệt đơn'
+                      : '✓ Đã thu tiền'}
                   </button>
                 )}
 
-                {['CHO_XAC_NHAN', 'CHO_THANH_TOAN'].includes(selectedOrder.order_status) && (
+                {/* Nút Duyệt đơn chỉ hiển thị cho đơn COD. Đơn VietQR bắt buộc bấm 'Đã thu tiền & Duyệt đơn' để chống duyệt nhầm khi chưa có tiền */}
+                {['CHO_XAC_NHAN', 'CHO_THANH_TOAN'].includes(selectedOrder.order_status) && selectedOrder.payment_method !== 'VIETQR' && (
                   <button
                     onClick={() => promptChangeOrderStatus(selectedOrder, 'DA_XAC_NHAN', 'DA_TAO_VAN_DON', 'Duyệt đơn')}
                     className="px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold cursor-pointer transition shadow-sm"
