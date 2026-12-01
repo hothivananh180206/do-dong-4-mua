@@ -1,0 +1,3 @@
+dodong4mua.duckdns.org {
+    reverse_proxy app:3000
+}
