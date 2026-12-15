@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import { ImageIcon, Plus, Search, X, RotateCcw, ExternalLink, EyeOff, Eye, Edit3, Trash2 } from 'lucide-react';
+import { ImageIcon, Plus, Search, X, RotateCcw, ExternalLink, EyeOff, Eye, Edit3, Trash2, ArrowUp, ArrowDown } from 'lucide-react';
+import { sortBannersByPosition } from '@/lib/banner-layout';
 
 export default function AdminBannersTab({
   banners,
@@ -14,7 +15,11 @@ export default function AdminBannersTab({
   onToggleBannerStatus,
   onEditBanner,
   onDeleteBanner,
+  onMoveBannerPosition,
 }) {
+  const sortedAllBanners = sortBannersByPosition(banners);
+  const sortedFilteredBanners = sortBannersByPosition(filteredBanners);
+  const totalCount = sortedAllBanners.length;
   return (
     <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden space-y-5 p-6">
       {/* Header & Thêm mới */}
@@ -25,7 +30,7 @@ export default function AdminBannersTab({
             <span>Quản Lý Banner Quảng Cáo</span>
           </h2>
           <p className="text-xs text-slate-500 mt-1">
-            Banner trượt tự động trên trang chủ chào đón khách hàng theo thứ tự ưu tiên
+            Banner nằm xen kẽ giữa các hàng sản phẩm trên trang chủ theo vị trí #1, #2... Bạn có thể đổi vị trí trực tiếp bên dưới.
           </p>
         </div>
         <button
@@ -105,7 +110,7 @@ export default function AdminBannersTab({
         )}
       </div>
 
-      {filteredBanners.length === 0 ? (
+      {sortedFilteredBanners.length === 0 ? (
         <div className="text-center py-16 space-y-3">
           <div className="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto border border-emerald-100">
             <ImageIcon className="w-8 h-8" />
@@ -125,7 +130,10 @@ export default function AdminBannersTab({
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredBanners.map((bn) => (
+          {sortedFilteredBanners.map((bn) => {
+            const globalIndex = sortedAllBanners.findIndex((item) => item.id === bn.id);
+            const currentPosition = globalIndex >= 0 ? globalIndex + 1 : 1;
+            return (
             <div
               key={bn.id}
               className="border border-slate-200 rounded-2xl overflow-hidden shadow-sm space-y-3 p-3 bg-white flex flex-col justify-between hover:shadow-md transition"
@@ -134,8 +142,8 @@ export default function AdminBannersTab({
                 <div className="relative aspect-[4/1] rounded-xl overflow-hidden bg-slate-100 border border-slate-100">
                   <img src={bn.image_url} alt={bn.title} className="w-full h-full object-cover" />
                   <div className="absolute top-2 left-2 flex items-center gap-1.5">
-                    <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-black/60 text-white backdrop-blur-xs">
-                      Thứ tự: {bn.display_order}
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-gradient-to-r from-indigo-600 to-fuchsia-600 text-white shadow-sm">
+                      Vị trí #{currentPosition}
                     </span>
                   </div>
                   <div className="absolute top-2 right-2">
@@ -158,6 +166,46 @@ export default function AdminBannersTab({
                     <span className="font-mono text-slate-500 truncate">{bn.link_url || '/'}</span>
                   </p>
                 </div>
+
+                {/* Bộ điều khiển vị trí banner (chỉnh vị trí 1 <-> 2, lên/xuống) */}
+                {onMoveBannerPosition && totalCount > 1 && (
+                  <div className="flex items-center justify-between gap-1.5 bg-slate-50 border border-slate-200/80 rounded-xl p-1.5">
+                    <button
+                      type="button"
+                      disabled={currentPosition <= 1}
+                      onClick={() => onMoveBannerPosition(bn, currentPosition - 1)}
+                      title="Đưa lên vị trí trước"
+                      className="px-2 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 disabled:opacity-40 disabled:cursor-not-allowed text-[11px] font-bold flex items-center gap-1 transition cursor-pointer"
+                    >
+                      <ArrowUp className="w-3 h-3" />
+                      <span>Lên</span>
+                    </button>
+
+                    <select
+                      aria-label={`Chọn vị trí cho ${bn.title}`}
+                      value={currentPosition}
+                      onChange={(e) => onMoveBannerPosition(bn, Number(e.target.value))}
+                      className="flex-1 px-2 py-1 rounded-lg border border-slate-200 bg-white text-[11px] font-extrabold text-indigo-700 text-center focus:outline-none focus:border-indigo-500 cursor-pointer"
+                    >
+                      {sortedAllBanners.map((_, idx) => (
+                        <option key={idx + 1} value={idx + 1}>
+                          Vị trí #{idx + 1}
+                        </option>
+                      ))}
+                    </select>
+
+                    <button
+                      type="button"
+                      disabled={currentPosition >= totalCount}
+                      onClick={() => onMoveBannerPosition(bn, currentPosition + 1)}
+                      title="Đẩy xuống vị trí sau"
+                      className="px-2 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 disabled:opacity-40 disabled:cursor-not-allowed text-[11px] font-bold flex items-center gap-1 transition cursor-pointer"
+                    >
+                      <span>Xuống</span>
+                      <ArrowDown className="w-3 h-3" />
+                    </button>
+                  </div>
+                )}
               </div>
 
               <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-1.5">
@@ -194,7 +242,8 @@ export default function AdminBannersTab({
                 </button>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

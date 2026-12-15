@@ -61,3 +61,41 @@ test('kiểm tra trạng thái sức khỏe mặc định là 200 OK', () => {
   const expectedStatus = 200;
   assert.equal(expectedStatus, 200);
 });
+
+test('sắp xếp, đổi vị trí banner từ 1 xuống 2 và xen kẽ banner giữa sản phẩm', async () => {
+  const {
+    sortBannersByPosition,
+    computeBannerReorderUpdates,
+    buildInterspersedProductSections,
+  } = await import('../lib/banner-layout.js');
+
+  const banners = [
+    { id: 10, title: 'Banner 1', image_url: '/b1.jpg', display_order: 1, status: 1 },
+    { id: 20, title: 'Banner 2', image_url: '/b2.jpg', display_order: 2, status: 1 },
+    { id: 30, title: 'Banner 3', image_url: '/b3.jpg', display_order: 3, status: 1 },
+  ];
+
+  // Đổi banner #10 từ vị trí 1 xuống vị trí 2
+  const updates = computeBannerReorderUpdates(banners, 10, 2);
+  const byId = Object.fromEntries(updates.map((u) => [u.id, u.display_order]));
+  assert.equal(byId[20], 1);
+  assert.equal(byId[10], 2);
+
+  // Mô phỏng danh sách banner mới sau khi cập nhật
+  const updatedBanners = sortBannersByPosition([
+    { ...banners[0], display_order: byId[10] },
+    { ...banners[1], display_order: byId[20] },
+    banners[2],
+  ]);
+  assert.deepEqual(updatedBanners.map((b) => b.id), [20, 10, 30]);
+
+  // Kiểm tra xen kẽ banner giữa các nhóm sản phẩm (mỗi nhóm 4 sản phẩm)
+  const products = Array.from({ length: 6 }, (_, i) => ({ id: i + 1, name: `SP ${i + 1}` }));
+  const { sections, trailingBanners } = buildInterspersedProductSections(products, updatedBanners, 4);
+  assert.equal(sections.length, 2);
+  assert.equal(sections[0].products.length, 4);
+  assert.equal(sections[0].banner?.id, 20);
+  assert.equal(sections[1].products.length, 2);
+  assert.equal(sections[1].banner?.id, 10);
+  assert.deepEqual(trailingBanners.map((b) => b.id), [30]);
+});

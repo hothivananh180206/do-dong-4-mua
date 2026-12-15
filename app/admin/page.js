@@ -14,6 +14,7 @@ import Pagination from '@/components/Pagination';
 import LogoCropperModal from '@/components/common/LogoCropperModal';
 import { getAuthSession, saveAuthSession, clearAuthSession } from '@/lib/auth-session';
 import { formatDate, formatDateTime } from '@/lib/date';
+import { computeBannerReorderUpdates, sortBannersByPosition } from '@/lib/banner-layout';
 
 // ADMIN TABS (Modularized JSX)
 import AdminOrdersTab from '@/components/admin/tabs/AdminOrdersTab';
@@ -1872,13 +1873,49 @@ export default function AdminDashboardPage() {
       });
       const data = await res.json();
       if (data.success) {
+        try { localStorage.removeItem('dodong4mua_home_banners'); } catch (err) {}
         setShowAddBannerModal(false);
-        setNewBanner({ title: '', image_url: '', link_url: '/', display_order: 1 });
+        setNewBanner({ title: '', image_url: '', link_url: '/', display_order: banners.length + 2 });
         showToast('Thêm banner quảng cáo thành công!');
         loadData();
       } else {
         showToast(data.message || 'Lỗi thêm banner', 'error');
       }
+    } catch (e) {
+      showToast('Lỗi: ' + e.message, 'error');
+    }
+  };
+
+  const handleMoveBannerPosition = async (banner, targetPosition) => {
+    const sorted = sortBannersByPosition(banners);
+    const maxPos = Math.max(1, sorted.length);
+    const clampedTarget = Math.max(1, Math.min(maxPos, parseInt(targetPosition, 10) || 1));
+    const updates = computeBannerReorderUpdates(sorted, banner.id, clampedTarget);
+    if (updates.length === 0) return;
+    try {
+      const results = await Promise.all(
+        updates.map((u) =>
+          fetch(`/api/banners/${u.id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              title: u.title,
+              image_url: u.image_url,
+              link_url: u.link_url,
+              display_order: u.display_order,
+              status: u.status,
+            }),
+          }).then((r) => r.json())
+        )
+      );
+      const failed = results.find((r) => !r.success);
+      if (failed) {
+        showToast(failed.message || 'Lỗi cập nhật vị trí banner', 'error');
+        return;
+      }
+      try { localStorage.removeItem('dodong4mua_home_banners'); } catch (err) {}
+      showToast(`Đã chuyển banner "${banner.title}" sang vị trí #${clampedTarget}!`);
+      loadData();
     } catch (e) {
       showToast('Lỗi: ' + e.message, 'error');
     }
@@ -1896,24 +1933,48 @@ export default function AdminDashboardPage() {
       return;
     }
     try {
-      const res = await fetch(`/api/banners/${editingBanner.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      const updates = computeBannerReorderUpdates(
+        banners,
+        editingBanner.id,
+        editingBanner.display_order,
+        {
           title: editingBanner.title,
           image_url: editingBanner.image_url,
           link_url: editingBanner.link_url || '/',
-          display_order: editingBanner.display_order !== undefined ? parseInt(editingBanner.display_order, 10) : 0,
-          status: editingBanner.status !== undefined ? Number(editingBanner.status) : 1
-        }),
-      });
-      const data = await res.json();
-      if (data.success) {
+          status: editingBanner.status !== undefined ? Number(editingBanner.status) : 1,
+        }
+      );
+      const payloadList = updates.length > 0 ? updates : [{
+        id: editingBanner.id,
+        title: editingBanner.title,
+        image_url: editingBanner.image_url,
+        link_url: editingBanner.link_url || '/',
+        display_order: editingBanner.display_order !== undefined ? parseInt(editingBanner.display_order, 10) : 1,
+        status: editingBanner.status !== undefined ? Number(editingBanner.status) : 1,
+      }];
+      const results = await Promise.all(
+        payloadList.map((u) =>
+          fetch(`/api/banners/${u.id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              title: u.title,
+              image_url: u.image_url,
+              link_url: u.link_url,
+              display_order: u.display_order,
+              status: u.status,
+            }),
+          }).then((r) => r.json())
+        )
+      );
+      const failed = results.find((r) => !r.success);
+      if (!failed) {
+        try { localStorage.removeItem('dodong4mua_home_banners'); } catch (err) {}
         setEditingBanner(null);
         showToast('Cập nhật banner thành công!');
         loadData();
       } else {
-        showToast(data.message || 'Lỗi cập nhật banner', 'error');
+        showToast(failed.message || 'Lỗi cập nhật banner', 'error');
       }
     } catch (e) {
       showToast('Lỗi: ' + e.message, 'error');
@@ -3637,8 +3698,13 @@ export default function AdminDashboardPage() {
                       setBannerStatusFilter={setBannerStatusFilter}
                       onOpenAddBannerModal={() => setShowAddBannerModal(true)}
                       onToggleBannerStatus={handleToggleBannerStatus}
-                      onEditBanner={(banner) => setEditingBanner({ ...banner })}
+                      onEditBanner={(banner) => {
+                        const sorted = sortBannersByPosition(banners);
+                        const idx = sorted.findIndex((b) => b.id === banner.id);
+                        setEditingBanner({ ...banner, display_order: idx >= 0 ? idx + 1 : (banner.display_order || 1) });
+                      }}
                       onDeleteBanner={(banner) => setDeletingBanner(banner)}
+                      onMoveBannerPosition={handleMoveBannerPosition}
                     />
                   )}
 
@@ -3893,6 +3959,7 @@ export default function AdminDashboardPage() {
         deletingBanner={deletingBanner}
         setDeletingBanner={setDeletingBanner}
         handleConfirmDeleteBanner={handleConfirmDeleteBanner}
+        totalBanners={banners.length}
       />
 
       <UserAdminModals

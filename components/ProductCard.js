@@ -44,9 +44,9 @@ export default function ProductCard({ product }) {
   const SeasonIcon = seasonBadge?.icon;
 
   return (
-    <div className="group bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between overflow-hidden">
+    <div className="group bg-white rounded-2xl border-2 border-emerald-100/80 hover:border-amber-300 shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between overflow-hidden">
       {/* Thumbnail area */}
-      <div className="relative aspect-square overflow-hidden bg-emerald-50/40">
+      <div className="relative aspect-square overflow-hidden bg-gradient-to-br from-emerald-50 via-amber-50/40 to-rose-50/40">
         <Link href={`/san-pham/${product.id}`} className="block w-full h-full cursor-pointer">
           <img
             src={product.thumbnail || 'https://images.unsplash.com/photo-1610832958506-aa56368176cf?w=600&auto=format&fit=crop&q=80'}
@@ -58,7 +58,7 @@ export default function ProductCard({ product }) {
 
         {/* Discount Badge */}
         {discountPercent > 0 && (
-          <div className="absolute top-3 left-3 bg-accent-500 text-white font-black text-xs px-2.5 py-1 rounded-lg shadow-md tracking-tight">
+          <div className="absolute top-3 left-3 bg-gradient-to-r from-rose-500 to-orange-500 text-white font-black text-xs px-2.5 py-1 rounded-lg shadow-md tracking-tight">
             -{discountPercent}%
           </div>
         )}
@@ -91,23 +91,23 @@ export default function ProductCard({ product }) {
       </div>
 
       {/* Info area */}
-      <div className="p-4 flex flex-col flex-1 justify-between">
+      <div className="p-4 flex flex-col flex-1 justify-between bg-gradient-to-b from-white to-emerald-50/25">
         <div>
-          <div className="text-xs text-brand-600 font-bold uppercase tracking-wider mb-1 flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-brand-500"></span>
+          <div className="inline-flex items-center gap-1.5 text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider mb-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-gradient-to-r from-emerald-500 to-amber-500"></span>
             <span>{product.category_name || 'Đặc Sản 4 Mùa'}</span>
           </div>
-          <Link href={`/san-pham/${product.id}`} className="hover:text-brand-600 transition-colors cursor-pointer">
+          <Link href={`/san-pham/${product.id}`} className="hover:text-orange-600 transition-colors cursor-pointer">
             <h3 className="font-extrabold text-gray-900 text-base leading-snug line-clamp-2">
               {product.name}
             </h3>
           </Link>
         </div>
 
-        <div className="mt-3 pt-3 border-t border-gray-100 flex items-center justify-between gap-2">
+        <div className="mt-3 pt-3 border-t border-emerald-100/70 flex items-center justify-between gap-2">
           <div>
             <div className="flex items-baseline gap-1">
-              <span className="text-lg font-black text-brand-700">
+              <span className="text-lg font-black bg-gradient-to-r from-emerald-700 via-teal-600 to-orange-600 bg-clip-text text-transparent">
                 {effectivePrice.toLocaleString('vi-VN')} đ
               </span>
               <span className="text-xs text-gray-400 font-semibold">/{product.unit || 'kg'}</span>
@@ -124,7 +124,7 @@ export default function ProductCard({ product }) {
             disabled={product.stock <= 0}
             className={`p-2.5 rounded-xl transition-all duration-200 flex items-center justify-center cursor-pointer shadow-sm ${
               product.stock > 0
-                ? 'bg-brand-50 text-brand-700 hover:bg-brand-600 hover:text-white hover:shadow-md border border-brand-200'
+                ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white hover:from-orange-500 hover:to-rose-500 hover:shadow-md'
                 : 'bg-gray-100 text-gray-400 cursor-not-allowed'
             }`}
             title={product.stock > 0 ? 'Thêm vào giỏ hàng' : 'Hết hàng'}

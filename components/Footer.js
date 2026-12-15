@@ -54,7 +54,8 @@ export default function Footer() {
   const activeBranches = branches.filter((b) => b.status === 1);
 
   return (
-    <footer className="bg-brand-950 text-emerald-100 border-t-4 border-accent-500 pt-12 pb-10">
+    <footer className="bg-gradient-to-br from-brand-950 via-emerald-950 to-teal-950 text-emerald-100 pb-10">
+      <div className="h-1.5 w-full bg-gradient-to-r from-emerald-400 via-amber-400 via-orange-500 to-rose-500 mb-12" />
       {/* Thông tin chân trang hệ thống */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 md:grid-cols-3 gap-10 lg:gap-12 pb-10 border-b border-brand-900">
         {/* Cột 1 - Thương hiệu & Liên hệ */}
