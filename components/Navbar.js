@@ -464,7 +464,7 @@ export default function Navbar() {
         </div>
       </div>
 
-      {/* Danh mục sản phẩm nổi bật - dải sắc màu */}
+      {/* Danh mục sản phẩm nổi bật - giữ trên Navbar, không lặp lại bên dưới */}
       <div className="bg-gradient-to-r from-emerald-50 via-amber-50 to-rose-50 border-b border-emerald-100">
         <div className="w-full px-3 py-2 sm:px-6 lg:px-8 hidden sm:flex items-center justify-between gap-3 overflow-x-auto text-xs">
           <div className="flex items-center gap-2 shrink-0">
