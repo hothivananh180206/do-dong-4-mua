@@ -255,7 +255,8 @@ export default function BannerModals({
   handleUpdateBanner,
   deletingBanner,
   setDeletingBanner,
-  handleConfirmDeleteBanner
+  handleConfirmDeleteBanner,
+  totalBanners = 0
 }) {
   return (
     <>
@@ -314,11 +315,12 @@ export default function BannerModals({
 
               {/* Thứ tự hiển thị */}
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Thứ tự hiển thị (Số nhỏ xếp trước)</label>
+                <label className="block font-bold text-slate-700 mb-1">Vị trí hiển thị (1 = xen kẽ đầu tiên, 2 = vị trí thứ 2...)</label>
                 <input
                   type="number"
+                  min={1}
                   value={newBanner.display_order}
-                  onChange={(e) => setNewBanner({ ...newBanner, display_order: parseInt(e.target.value, 10) || 0 })}
+                  onChange={(e) => setNewBanner({ ...newBanner, display_order: parseInt(e.target.value, 10) || 1 })}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 font-medium focus:outline-none focus:border-brand-500 text-xs"
                 />
               </div>
@@ -398,13 +400,28 @@ export default function BannerModals({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Thứ tự hiển thị</label>
-                  <input
-                    type="number"
-                    value={editingBanner.display_order}
-                    onChange={(e) => setEditingBanner({ ...editingBanner, display_order: parseInt(e.target.value, 10) || 0 })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 font-medium focus:outline-none focus:border-brand-500 text-xs"
-                  />
+                  <label className="block font-bold text-slate-700 mb-1">Vị trí hiển thị</label>
+                  {totalBanners > 0 ? (
+                    <select
+                      value={editingBanner.display_order || 1}
+                      onChange={(e) => setEditingBanner({ ...editingBanner, display_order: parseInt(e.target.value, 10) || 1 })}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 font-bold text-indigo-700 bg-white focus:outline-none focus:border-brand-500 text-xs cursor-pointer"
+                    >
+                      {Array.from({ length: totalBanners }, (_, idx) => (
+                        <option key={idx + 1} value={idx + 1}>
+                          Vị trí #{idx + 1}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      type="number"
+                      min={1}
+                      value={editingBanner.display_order}
+                      onChange={(e) => setEditingBanner({ ...editingBanner, display_order: parseInt(e.target.value, 10) || 1 })}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 font-medium focus:outline-none focus:border-brand-500 text-xs"
+                    />
+                  )}
                 </div>
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Trạng thái hiển thị</label>

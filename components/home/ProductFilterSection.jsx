@@ -59,36 +59,60 @@ export default function ProductFilterSection({
     setShowPricePopover(false);
   };
 
+  const categoryColors = [
+    {
+      active: 'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-md border-transparent',
+      idle: 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100',
+    },
+    {
+      active: 'bg-gradient-to-r from-rose-500 to-pink-500 text-white shadow-md border-transparent',
+      idle: 'bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100',
+    },
+    {
+      active: 'bg-gradient-to-r from-sky-500 to-indigo-500 text-white shadow-md border-transparent',
+      idle: 'bg-sky-50 text-sky-800 border-sky-200 hover:bg-sky-100',
+    },
+    {
+      active: 'bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white shadow-md border-transparent',
+      idle: 'bg-violet-50 text-violet-800 border-violet-200 hover:bg-violet-100',
+    },
+    {
+      active: 'bg-gradient-to-r from-lime-500 to-emerald-500 text-white shadow-md border-transparent',
+      idle: 'bg-lime-50 text-lime-800 border-lime-200 hover:bg-lime-100',
+    },
+  ];
+
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 bg-white/90 backdrop-blur-sm border border-emerald-100 rounded-3xl p-4 shadow-sm">
       <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
         {/* Category tabs */}
         <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
           <button
             type="button"
             onClick={() => onUpdateFilters({ category: '' })}
-            className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+            className={`px-4 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition-all cursor-pointer border ${
               currentCategory === ''
-                ? 'bg-brand-700 text-white shadow-md'
-                : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50'
+                ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-md border-transparent'
+                : 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
             }`}
           >
             Tất Cả Danh Mục
           </button>
-          {categories.map((c) => (
-            <button
-              type="button"
-              key={c.id}
-              onClick={() => onUpdateFilters({ category: c.slug })}
-              className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
-                currentCategory === c.slug
-                  ? 'bg-brand-700 text-white shadow-md'
-                  : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50'
-              }`}
-            >
-              {c.name} ({c.product_count || 0})
-            </button>
-          ))}
+          {categories.map((c, idx) => {
+            const palette = categoryColors[idx % categoryColors.length];
+            return (
+              <button
+                type="button"
+                key={c.id}
+                onClick={() => onUpdateFilters({ category: c.slug })}
+                className={`px-4 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition-all cursor-pointer border ${
+                  currentCategory === c.slug ? palette.active : palette.idle
+                }`}
+              >
+                {c.name} ({c.product_count || 0})
+              </button>
+            );
+          })}
         </div>
 
         {/* Quick Filters & Sort Selector */}
