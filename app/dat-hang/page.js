@@ -201,7 +201,7 @@ export default function CheckoutPage() {
           setZaloQr(null);
           setFormData((prev) => ({
             ...prev,
-            receiver_name: prev.receiver_name.trim() || data.data.user.full_name || '',
+            receiver_name: data.data.user.full_name || prev.receiver_name.trim() || '',
             phone: data.data.user.phone,
           }));
           setErrorMsg('');
