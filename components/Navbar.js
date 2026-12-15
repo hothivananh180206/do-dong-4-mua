@@ -183,30 +183,34 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 shadow-md transition-all">
-      {/* Top announcement bar - nền trắng, rộng & thoáng hơn */}
-      <div className="bg-white text-brand-900 py-2.5 px-3 sm:px-6 lg:px-8 border-b border-emerald-100 text-xs sm:text-[13px]">
-        <div className="w-full flex flex-wrap justify-between items-center gap-3">
-          <div className="flex items-center gap-3">
+      {/* Top announcement bar - nền pastel rực rỡ hài hòa với thanh xanh bên dưới */}
+      <div className="bg-gradient-to-r from-amber-50 via-rose-50 to-sky-50 text-brand-900 py-2.5 px-3 sm:px-6 lg:px-8 border-b border-amber-200/80 text-xs sm:text-[13px]">
+        <div className="w-full flex flex-wrap justify-between items-center gap-2.5">
+          <div className="flex items-center gap-2.5">
             {activeBranchCount === null ? (
               <div className="flex items-center gap-1.5 py-0.5">
                 <MapPin className="w-4 h-4 text-orange-500 shrink-0 opacity-60" />
-                <div className="h-3 w-32 bg-emerald-100 rounded-md animate-pulse"></div>
+                <div className="h-3 w-32 bg-amber-200/70 rounded-md animate-pulse"></div>
               </div>
             ) : (
-              <Link href="/chi-nhanh" className="flex items-center gap-1.5 font-bold text-emerald-800 hover:text-orange-600 transition cursor-pointer">
-                <MapPin className="w-4 h-4 text-orange-500 shrink-0" />
+              <Link href="/chi-nhanh" className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 hover:bg-amber-100 text-amber-900 border border-amber-200 shadow-2xs font-extrabold transition cursor-pointer">
+                <MapPin className="w-3.5 h-3.5 text-orange-500 shrink-0" />
                 <span>Hệ thống {activeBranchCount} Chi nhánh</span>
               </Link>
             )}
+            <span className="hidden md:inline-flex items-center gap-1 px-3 py-1 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-bold text-[11px] shadow-2xs">
+              <Sparkles className="w-3 h-3 text-yellow-200 shrink-0" />
+              <span>Trái cây tươi 4 mùa • Giao hỏa tốc 2H</span>
+            </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4 sm:gap-5">
-            <Link href="/lich-su-don-hang" className="flex items-center gap-1.5 text-teal-700 hover:text-orange-600 transition font-bold cursor-pointer">
-              <Package className="w-4 h-4 text-amber-500 shrink-0" />
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            <Link href="/lich-su-don-hang" className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 hover:bg-sky-100 text-sky-900 border border-sky-200 shadow-2xs transition font-extrabold cursor-pointer">
+              <Package className="w-3.5 h-3.5 text-sky-600 shrink-0" />
               <span>Tra cứu đơn hàng</span>
             </Link>
             {currentUser?.isAdmin && (
-              <Link href="/admin" className="flex items-center gap-1 text-white hover:opacity-95 transition font-black bg-gradient-to-r from-amber-500 to-orange-500 px-2.5 py-1 rounded-full shadow-xs cursor-pointer">
+              <Link href="/admin" className="inline-flex items-center gap-1 text-white hover:opacity-95 transition font-black bg-gradient-to-r from-amber-500 to-orange-500 px-3 py-1 rounded-full shadow-xs cursor-pointer">
                 <ShieldCheck className="w-3.5 h-3.5 text-yellow-100 shrink-0" />
                 <span>Cổng Quản Trị</span>
               </Link>
@@ -214,7 +218,7 @@ export default function Navbar() {
             {siteSettings === null ? (
               <div className="flex items-center gap-1.5 py-0.5">
                 <Phone className="w-3.5 h-3.5 text-rose-500 shrink-0 opacity-60" />
-                <div className="h-3 w-24 bg-emerald-100 rounded-md animate-pulse"></div>
+                <div className="h-3 w-24 bg-rose-200/60 rounded-md animate-pulse"></div>
               </div>
             ) : siteSettings?.hotline ? (() => {
               const hotlineRaw = siteSettings.hotline;
@@ -225,8 +229,8 @@ export default function Navbar() {
                 ? `${cleanPhone.slice(0, 4)}.${cleanPhone.slice(4, 7)}.${cleanPhone.slice(7)}`
                 : hotlineRaw;
               return (
-                <a href={`tel:${cleanPhone}`} className="flex items-center gap-1 font-extrabold text-rose-600 hover:text-rose-700 cursor-pointer">
-                  <Phone className="w-3.5 h-3.5 shrink-0" />
+                <a href={`tel:${cleanPhone}`} className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-100/90 hover:bg-rose-200 text-rose-800 border border-rose-200 font-extrabold shadow-2xs transition cursor-pointer">
+                  <Phone className="w-3.5 h-3.5 text-rose-600 shrink-0" />
                   <span>Hotline: {formattedPhone}</span>
                 </a>
               );
