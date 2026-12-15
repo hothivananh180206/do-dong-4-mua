@@ -1,10 +1,9 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
-import { auth, formatPhoneForE164, initRecaptchaVerifier, resetRecaptchaVerifier, signInWithPhoneNumber } from '@/lib/firebase';
 import { useCart } from '@/components/CartContext';
 import { getAuthSession, saveAuthSession } from '@/lib/auth-session';
 import DeliveryAddressForm from '@/components/checkout/DeliveryAddressForm';
@@ -26,37 +25,35 @@ export default function CheckoutPage() {
   });
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-  const [successMsg, setSuccessMsg] = useState('');
-  const [otpError, setOtpError] = useState('');
-
-  // Password for new guest auto-created account (FR-024 / BR-008)
-  const [customerPassword, setCustomerPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
 
   // Current logged in user
   const [currentUser, setCurrentUser] = useState(null);
 
-  // Phone existence & OTP verification states
+  // Phone existence & Zalo QR verification states
   const [phoneCheckLoading, setPhoneCheckLoading] = useState(false);
   const [phoneExists, setPhoneExists] = useState(false);
-  const [otpSent, setOtpSent] = useState(false);
-  const [otpCode, setOtpCode] = useState('');
-  const [otpVerified, setOtpVerified] = useState(false);
-  const [confirmationResult, setConfirmationResult] = useState(null);
-  const [sendingOtp, setSendingOtp] = useState(false);
-  const [verifyingOtp, setVerifyingOtp] = useState(false);
-  const [countdown, setCountdown] = useState(0);
+  const [zaloQr, setZaloQr] = useState(null); // { token, phone, verifyUrl, qrDataUrl, expiresAt }
+  const [generatingQr, setGeneratingQr] = useState(false);
+  const [zaloQrError, setZaloQrError] = useState('');
+  const [qrCountdown, setQrCountdown] = useState(0);
+  const [zaloCreatedAccount, setZaloCreatedAccount] = useState(null); // { phone, initial_password }
 
   const [orderSuccess, setOrderSuccess] = useState(false);
 
-  // Countdown for resending OTP
+  // Đếm ngược hạn mã QR (5 phút)
   useEffect(() => {
-    let timer;
-    if (countdown > 0) {
-      timer = setTimeout(() => setCountdown(countdown - 1), 1000);
+    if (!zaloQr?.expiresAt || zaloCreatedAccount) {
+      setQrCountdown(0);
+      return;
     }
-    return () => clearTimeout(timer);
-  }, [countdown]);
+    const updateTimer = () => {
+      const remaining = Math.max(0, Math.floor((zaloQr.expiresAt - Date.now()) / 1000));
+      setQrCountdown(remaining);
+    };
+    updateTimer();
+    const timer = setInterval(updateTimer, 1000);
+    return () => clearInterval(timer);
+  }, [zaloQr, zaloCreatedAccount]);
 
   // Load user from localStorage if logged in
   useEffect(() => {
@@ -101,8 +98,45 @@ export default function CheckoutPage() {
     }
   }, [formData]);
 
-  // Check phone existence
-  const checkPhoneStatus = async (inputPhone) => {
+  // Tạo phiên quét mã QR Zalo
+  const generateZaloQr = useCallback(async (phoneInput, nameInput, addressInput) => {
+    const cleanPhone = (phoneInput !== undefined ? phoneInput : formData.phone).trim().replace(/[\s\.\-]+/g, '');
+    const phoneRegex = /^(0|\+84)[0-9]{9}$/;
+    if (!phoneRegex.test(cleanPhone)) return;
+
+    setGeneratingQr(true);
+    setZaloQrError('');
+    try {
+      const res = await fetch('/api/auth/zalo-qr', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          phone: cleanPhone,
+          full_name: (nameInput !== undefined ? nameInput : formData.receiver_name).trim(),
+          address: (addressInput !== undefined ? addressInput : formData.address).trim(),
+        }),
+      });
+      const data = await res.json();
+      if (data.success && data.data) {
+        setZaloQr(data.data);
+        setPhoneExists(false);
+      } else if (data.exists) {
+        setPhoneExists(true);
+        setZaloQr(null);
+        setErrorMsg(data.message);
+      } else {
+        setZaloQrError(data.message || 'Không thể tạo mã QR Zalo. Vui lòng thử lại!');
+      }
+    } catch (err) {
+      console.error('Generate Zalo QR error:', err);
+      setZaloQrError('Không thể kết nối máy chủ để tạo mã QR Zalo.');
+    } finally {
+      setGeneratingQr(false);
+    }
+  }, [formData.phone, formData.receiver_name, formData.address]);
+
+  // Check phone existence (và tự động hiện mã QR Zalo nếu là khách mới)
+  const checkPhoneStatus = useCallback(async (inputPhone) => {
     const raw = inputPhone !== undefined ? inputPhone : formData.phone;
     const cleanPhone = (raw || '').trim().replace(/[\s\.\-]+/g, '');
     const phoneRegex = /^(0|\+84)[0-9]{9}$/;
@@ -114,99 +148,80 @@ export default function CheckoutPage() {
     }
 
     setPhoneCheckLoading(true);
+    setZaloQrError('');
     try {
       const res = await fetch(`/api/auth/check-phone?phone=${encodeURIComponent(cleanPhone)}`);
       const data = await res.json();
       if (data.exists) {
         setPhoneExists(true);
-        setOtpVerified(false);
-        setOtpError('Số điện thoại này đã có tài khoản trên hệ thống. Vui lòng đăng nhập để tiếp tục đặt hàng!');
+        setZaloQr(null);
         setErrorMsg('Số điện thoại này đã có tài khoản trên hệ thống. Vui lòng đăng nhập để tiếp tục đặt hàng!');
       } else {
         setPhoneExists(false);
-        setOtpError('');
         setErrorMsg('');
+        if (!currentUser && (!zaloQr || zaloQr.phone !== cleanPhone)) {
+          await generateZaloQr(cleanPhone, formData.receiver_name, formData.address);
+        }
       }
     } catch (err) {
       console.error('Check phone error', err);
     } finally {
       setPhoneCheckLoading(false);
     }
-  };
+  }, [currentUser, formData.phone, formData.receiver_name, formData.address, zaloQr, generateZaloQr]);
 
-  // Send OTP
-  const handleSendOtp = async () => {
-    setErrorMsg('');
-    setSuccessMsg('');
-    setOtpError('');
-
+  // Tự động kiểm tra SĐT khi khách nhập đủ 10 số hợp lệ
+  useEffect(() => {
+    if (currentUser) return;
     const cleanPhone = formData.phone.trim().replace(/[\s\.\-]+/g, '');
     const phoneRegex = /^(0|\+84)[0-9]{9}$/;
     if (!phoneRegex.test(cleanPhone)) {
-      setOtpError('Số điện thoại không đúng định dạng (yêu cầu 10 chữ số).');
+      setPhoneExists(false);
+      setZaloQr(null);
       return;
     }
+    const timer = setTimeout(() => {
+      checkPhoneStatus(cleanPhone);
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [formData.phone, currentUser]);
 
-    setSendingOtp(true);
-    try {
-      const checkRes = await fetch(`/api/auth/check-phone?phone=${encodeURIComponent(cleanPhone)}`);
-      const checkData = await checkRes.json();
-      if (checkData.exists) {
-        setPhoneExists(true);
-        setOtpError('Số điện thoại này đã có tài khoản trên hệ thống. Vui lòng đăng nhập để tiếp tục đặt hàng!');
-        setErrorMsg('Số điện thoại này đã có tài khoản trên hệ thống. Vui lòng đăng nhập để tiếp tục đặt hàng!');
-        setSendingOtp(false);
-        return;
+  // Polling kiểm tra khách hàng đã quét mã QR trên app Zalo chưa
+  useEffect(() => {
+    if (!zaloQr?.token || currentUser || zaloCreatedAccount) return;
+
+    const interval = setInterval(async () => {
+      try {
+        const res = await fetch(`/api/auth/zalo-qr?token=${encodeURIComponent(zaloQr.token)}`);
+        const data = await res.json();
+        if (!data.success) return;
+
+        if (data.data?.status === 'CONFIRMED' && data.data?.user) {
+          saveAuthSession(data.data.user);
+          setCurrentUser(data.data.user);
+          setZaloCreatedAccount({
+            phone: data.data.user.phone,
+            initial_password: data.data.initial_password || '123456',
+          });
+          setFormData((prev) => ({
+            ...prev,
+            receiver_name: prev.receiver_name.trim() || data.data.user.full_name || '',
+            phone: data.data.user.phone,
+          }));
+          setErrorMsg('');
+          clearInterval(interval);
+        } else if (data.data?.status === 'EXPIRED') {
+          setZaloQrError('Mã QR đã hết hạn. Vui lòng bấm "Tạo lại mã QR" để tiếp tục.');
+          clearInterval(interval);
+        }
+      } catch (err) {
+        console.warn('Polling Zalo QR error:', err);
       }
+    }, 1500);
 
-      const verifier = initRecaptchaVerifier('recaptcha-container');
-      const e164Phone = formatPhoneForE164(cleanPhone);
+    return () => clearInterval(interval);
+  }, [zaloQr, currentUser, zaloCreatedAccount]);
 
-      const confirmation = await signInWithPhoneNumber(auth, e164Phone, verifier);
-      setConfirmationResult(confirmation);
-      setOtpSent(true);
-      setCountdown(60);
-      setSuccessMsg(`Đã gửi mã SMS xác thực đến ${cleanPhone}. Quý khách vui lòng kiểm tra tin nhắn.`);
-    } catch (err) {
-      console.error('Send OTP error:', err);
-      resetRecaptchaVerifier('recaptcha-container');
-      setOtpError(err.message || 'Không thể gửi mã SMS. Vui lòng thử lại!');
-      setErrorMsg(err.message || 'Không thể gửi mã SMS. Vui lòng thử lại!');
-    } finally {
-      setSendingOtp(false);
-    }
-  };
-
-  // Verify OTP
-  const handleVerifyOtp = async () => {
-    setErrorMsg('');
-    setSuccessMsg('');
-    setOtpError('');
-
-    if (!otpCode || otpCode.trim().length < 6) {
-      setOtpError('Vui lòng nhập đủ 6 chữ số mã OTP từ tin nhắn SMS.');
-      return;
-    }
-
-    if (!confirmationResult) {
-      setOtpError('Phiên xác thực đã hết hạn hoặc chưa được gửi. Vui lòng bấm nhận lại mã.');
-      return;
-    }
-
-    setVerifyingOtp(true);
-    try {
-      await confirmationResult.confirm(otpCode.trim());
-      setOtpVerified(true);
-      setSuccessMsg('Số điện thoại đã được xác thực thành công!');
-    } catch (err) {
-      console.error('Verify OTP error:', err);
-      setOtpError('Mã OTP không chính xác hoặc đã hết hạn.');
-    } finally {
-      setVerifyingOtp(false);
-    }
-  };
-
-  // Mặc định 0đ theo chính sách hỗ trợ giao hàng toàn bộ đơn hàng (Sẵn sàng tích hợp API đo khoảng cách)
   const shippingFee = 0;
   const totalAmount = subtotal + shippingFee;
 
@@ -238,8 +253,8 @@ export default function CheckoutPage() {
       return;
     }
 
-    if (!currentUser && !otpVerified) {
-      setErrorMsg('Quý khách là khách hàng mới. Vui lòng xác thực số điện thoại bằng mã OTP qua SMS trước khi đặt hàng!');
+    if (!currentUser) {
+      setErrorMsg('Quý khách là khách hàng mới. Vui lòng dùng ứng dụng Zalo quét mã QR để tạo tài khoản tự động trước khi đặt hàng!');
       return;
     }
 
@@ -257,8 +272,7 @@ export default function CheckoutPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...formData,
-          password: customerPassword.trim() || '123456',
-          user_id: currentUser ? currentUser.id : null,
+          user_id: currentUser.id,
           note: formData.note.trim(),
           items: items.map((i) => ({ id: i.id, quantity: i.quantity })),
         }),
@@ -266,23 +280,18 @@ export default function CheckoutPage() {
 
       const data = await res.json();
       if (data.success) {
-        if (data.data?.is_new_account && data.data?.user) {
-          try {
-            saveAuthSession(data.data.user);
-          } catch (storageErr) {
-            console.error('Failed to save user session', storageErr);
-          }
-        }
-
         setOrderSuccess(true);
         clearCart();
         try {
           sessionStorage.removeItem('dodong4mua_checkout_draft');
-        } catch (e) {}
-        const pwdParam = encodeURIComponent(data.data?.initial_password || customerPassword.trim() || '123456');
-        const querySuffix = data.data?.is_new_account ? `?new_account=1&pwd=${pwdParam}` : '';
-        const targetUrl = `/don-hang/${data.data.order_code}${querySuffix}`;
-        router.push(targetUrl);
+        } catch (err) {}
+
+        const isNewAcc = Boolean(zaloCreatedAccount || data.data?.is_new_account);
+        const pwdParam = encodeURIComponent(
+          zaloCreatedAccount?.initial_password || data.data?.initial_password || '123456'
+        );
+        const querySuffix = isNewAcc ? `?new_account=1&pwd=${pwdParam}` : '';
+        router.push(`/don-hang/${data.data.order_code}${querySuffix}`);
       } else {
         setErrorMsg(data.message || 'Có lỗi xảy ra khi tạo đơn hàng');
       }
@@ -351,21 +360,12 @@ export default function CheckoutPage() {
               phoneExists={phoneExists}
               phoneCheckLoading={phoneCheckLoading}
               checkPhoneStatus={checkPhoneStatus}
-              otpSent={otpSent}
-              otpCode={otpCode}
-              setOtpCode={setOtpCode}
-              otpVerified={otpVerified}
-              sendingOtp={sendingOtp}
-              verifyingOtp={verifyingOtp}
-              countdown={countdown}
-              handleSendOtp={handleSendOtp}
-              handleVerifyOtp={handleVerifyOtp}
-              otpError={otpError}
-              successMsg={successMsg}
-              customerPassword={customerPassword}
-              setCustomerPassword={setCustomerPassword}
-              showPassword={showPassword}
-              setShowPassword={setShowPassword}
+              zaloQr={zaloQr}
+              generatingQr={generatingQr}
+              zaloQrError={zaloQrError}
+              qrCountdown={qrCountdown}
+              onRefreshQr={() => generateZaloQr(formData.phone, formData.receiver_name, formData.address)}
+              zaloCreatedAccount={zaloCreatedAccount}
             />
 
             <PaymentMethodSelector
@@ -407,8 +407,6 @@ export default function CheckoutPage() {
           />
         </div>
       </div>
-
-      <div id="recaptcha-container"></div>
     </div>
   );
 }

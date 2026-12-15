@@ -2,7 +2,13 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { ShieldCheck, CheckCircle2, AlertCircle, LogIn, Lock, Loader2 } from 'lucide-react';
+import { CheckCircle2, AlertCircle, LogIn, Loader2, QrCode, RefreshCw, Smartphone, ExternalLink } from 'lucide-react';
+
+function formatCountdown(seconds) {
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
 
 export default function DeliveryAddressForm({
   formData,
@@ -12,22 +18,18 @@ export default function DeliveryAddressForm({
   phoneExists,
   phoneCheckLoading,
   checkPhoneStatus,
-  otpSent,
-  otpCode,
-  setOtpCode,
-  otpVerified,
-  sendingOtp,
-  verifyingOtp,
-  countdown,
-  handleSendOtp,
-  handleVerifyOtp,
-  otpError,
-  successMsg,
-  customerPassword,
-  setCustomerPassword,
-  showPassword,
-  setShowPassword
+  zaloQr,
+  generatingQr,
+  zaloQrError,
+  qrCountdown,
+  onRefreshQr,
+  zaloCreatedAccount,
 }) {
+  const cleanPhone = formData.phone.trim().replace(/[\s\.\-]+/g, '');
+  const isPhoneValid = /^(0|\+84)[0-9]{9}$/.test(cleanPhone);
+  const isLocalhost =
+    typeof window !== 'undefined' && ['localhost', '127.0.0.1'].includes(window.location.hostname);
+
   return (
     <div className="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm space-y-4">
       <h3 className="font-extrabold text-base text-gray-900 flex items-center gap-2 border-b border-gray-100 pb-3">
@@ -62,7 +64,7 @@ export default function DeliveryAddressForm({
           <input
             type="tel"
             required
-            disabled={Boolean(currentUser) || otpVerified}
+            disabled={Boolean(currentUser)}
             placeholder="Ví dụ: 0912345678"
             value={formData.phone}
             onChange={(e) => {
@@ -70,10 +72,10 @@ export default function DeliveryAddressForm({
             }}
             onBlur={(e) => checkPhoneStatus(e.target.value)}
             className={`w-full text-xs px-3.5 py-2.5 rounded-xl border ${
-              phoneExists 
-                ? 'border-amber-400 bg-amber-50 text-amber-950 font-bold' 
-                : otpVerified 
-                  ? 'border-emerald-400 bg-emerald-50 text-emerald-950 font-bold' 
+              phoneExists
+                ? 'border-amber-400 bg-amber-50 text-amber-950 font-bold'
+                : currentUser
+                  ? 'border-emerald-400 bg-emerald-50 text-emerald-950 font-bold'
                   : 'border-gray-200 bg-gray-50/50'
             } focus:outline-none focus:ring-2 focus:ring-brand-600`}
           />
@@ -81,7 +83,7 @@ export default function DeliveryAddressForm({
       </div>
 
       {/* TH1: Số điện thoại ĐÃ CÓ tài khoản -> Yêu cầu đăng nhập */}
-      {phoneExists && (
+      {!currentUser && phoneExists && (
         <div className="p-4 bg-amber-50 border border-amber-300 rounded-2xl space-y-2.5 animate-fadeIn">
           <div className="flex items-start gap-2.5 text-xs text-amber-900 font-bold">
             <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
@@ -102,122 +104,131 @@ export default function DeliveryAddressForm({
         </div>
       )}
 
-      {/* TH2: Khách hàng mới (chưa có tài khoản) -> Bắt buộc xác thực OTP */}
-      {!currentUser && !phoneExists && formData.phone.trim().length >= 10 && (
-        <div className="p-4 bg-emerald-50/70 border border-emerald-200 rounded-2xl space-y-3 animate-fadeIn">
+      {/* TH2: Khách hàng vừa tạo tài khoản tự động qua quét mã QR Zalo */}
+      {zaloCreatedAccount && (
+        <div className="p-4 bg-emerald-50 border border-emerald-300 rounded-2xl space-y-2 animate-fadeIn">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-extrabold text-brand-900 flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4 text-brand-600" /> Xác thực số điện thoại khách hàng mới
+            <span className="text-xs font-black text-emerald-800 flex items-center gap-1.5">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+              Đã quét QR Zalo & Tạo tài khoản tự động thành công!
             </span>
-            {otpVerified && (
-              <span className="text-xs font-black text-emerald-700 flex items-center gap-1 bg-white px-2 py-0.5 rounded-lg border border-emerald-200">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> Đã xác thực
+            <span className="text-[10px] font-extrabold bg-white text-emerald-700 px-2 py-0.5 rounded-md border border-emerald-200">
+              Đã đăng nhập
+            </span>
+          </div>
+          <div className="bg-white/90 rounded-xl p-3 border border-emerald-200 grid grid-cols-2 gap-2 text-xs">
+            <div>
+              <span className="text-[11px] text-gray-500 block">Tài khoản (SĐT):</span>
+              <strong className="font-mono text-gray-900">{zaloCreatedAccount.phone}</strong>
+            </div>
+            <div>
+              <span className="text-[11px] text-gray-500 block">Mật khẩu mặc định:</span>
+              <strong className="font-mono text-emerald-700">{zaloCreatedAccount.initial_password}</strong>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TH3: Khách hàng mới (chưa có tài khoản) -> Hiện mã QR quét bằng app Zalo */}
+      {!currentUser && !phoneExists && isPhoneValid && (
+        <div className="p-4 bg-gradient-to-br from-blue-50/90 via-sky-50/70 to-white border border-blue-200 rounded-2xl space-y-3 animate-fadeIn">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <span className="text-xs font-black text-[#005BE0] flex items-center gap-2">
+              <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-md bg-[#0068FF] text-white text-[10px] font-black">
+                Zalo
+              </span>
+              Quét mã QR Zalo để đăng nhập & tạo tài khoản tự động
+            </span>
+            {qrCountdown > 0 && (
+              <span className="text-[11px] font-bold text-blue-700 bg-white px-2.5 py-0.5 rounded-full border border-blue-200">
+                Hết hạn sau {formatCountdown(qrCountdown)}
               </span>
             )}
           </div>
 
-          {!otpVerified ? (
-            <div className="space-y-3">
-              <p className="text-[11px] text-gray-600 font-medium">
-                Hệ thống sẽ gửi mã xác thực SMS 6 số về điện thoại của bạn để tránh đơn hàng ảo & kích hoạt tài khoản.
-              </p>
-              
-              <div className="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
-                <button
-                  type="button"
-                  onClick={handleSendOtp}
-                  disabled={sendingOtp || countdown > 0}
-                  className="px-4 py-2.5 bg-brand-600 hover:bg-brand-700 disabled:bg-gray-300 text-white rounded-xl text-xs font-black transition cursor-pointer shrink-0 shadow-sm flex items-center justify-center gap-1.5 min-w-[130px]"
-                >
-                  {sendingOtp ? (
-                    <>
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      <span>Đang gửi SMS...</span>
-                    </>
-                  ) : countdown > 0 ? (
-                    `Gửi lại (${countdown}s)`
-                  ) : (otpSent ? 'Gửi lại mã' : 'Nhận mã OTP')}
-                </button>
-
-                <div className="flex gap-2 flex-1">
-                  <input
-                    type="text"
-                    maxLength={6}
-                    disabled={!otpSent}
-                    placeholder={otpSent ? "Nhập 6 số từ SMS" : "Chờ bấm nhận mã..."}
-                    value={otpCode}
-                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
-                    className={`flex-1 text-center tracking-widest font-black text-sm px-3.5 py-2 rounded-xl border ${
-                      !otpSent 
-                        ? 'bg-gray-100 border-gray-200 text-gray-400 cursor-not-allowed' 
-                        : 'border-emerald-400 bg-white ring-2 ring-emerald-100'
-                    } focus:outline-none focus:ring-2 focus:ring-brand-600`}
-                  />
-                  <button
-                    type="button"
-                    onClick={handleVerifyOtp}
-                    disabled={!otpSent || verifyingOtp || otpCode.length < 6}
-                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-gray-200 disabled:text-gray-400 text-white rounded-xl text-xs font-black transition cursor-pointer whitespace-nowrap shadow-sm flex items-center justify-center gap-1.5"
-                  >
-                    {verifyingOtp && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                    <span>{verifyingOtp ? 'Đang kiểm tra...' : 'Xác nhận OTP'}</span>
-                  </button>
-                </div>
-              </div>
-
-              {otpError && (
-                <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 font-medium flex items-start gap-2 animate-fadeIn">
-                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-                  <div className="space-y-1">
-                    <p className="font-bold">{otpError}</p>
-                  </div>
-                </div>
-              )}
-
-              {successMsg && (
-                <div className="p-2.5 bg-emerald-100/70 border border-emerald-300 rounded-xl text-xs text-emerald-800 font-bold flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>{successMsg}</span>
-                </div>
-              )}
+          {generatingQr ? (
+            <div className="py-8 flex flex-col items-center justify-center gap-2 text-xs text-blue-700 font-semibold">
+              <Loader2 className="w-7 h-7 animate-spin text-[#0068FF]" />
+              <span>Đang tạo mã QR Zalo cho số {cleanPhone}...</span>
             </div>
-          ) : (
-            <div className="space-y-3">
-              <p className="text-xs text-emerald-800 font-bold flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                Số điện thoại đã được xác thực an toàn!
-              </p>
-              
-              <div className="bg-white p-3.5 rounded-xl border border-emerald-200 space-y-2">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-gray-800 flex items-center gap-1.5">
-                    <Lock className="w-3.5 h-3.5 text-brand-600" />
-                    Mật khẩu tài khoản mới <span className="text-[11px] font-normal text-gray-500">(Tùy chọn)</span>
-                  </label>
-                  <span className="text-[10px] bg-emerald-50 text-emerald-700 font-semibold px-2 py-0.5 rounded-md border border-emerald-200">
-                    Mặc định: 123456
+          ) : zaloQr?.qrDataUrl ? (
+            <div className="flex flex-col sm:flex-row items-center gap-5 bg-white p-4 rounded-2xl border border-blue-100 shadow-xs">
+              <div className="relative p-2.5 bg-white rounded-2xl border-2 border-[#0068FF]/30 shadow-sm shrink-0">
+                <img
+                  src={zaloQr.qrDataUrl}
+                  alt="Mã QR đăng nhập Zalo"
+                  className="w-40 h-40 object-contain"
+                />
+                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                  <span className="px-2 py-0.5 rounded-lg bg-[#0068FF] text-white text-[10px] font-black shadow-md border-2 border-white">
+                    Zalo
                   </span>
                 </div>
-                <div className="relative">
-                  <input
-                    type={showPassword ? "text" : "password"}
-                    placeholder="Nhập mật khẩu (tối thiểu 6 ký tự) hoặc để trống"
-                    value={customerPassword}
-                    onChange={(e) => setCustomerPassword(e.target.value)}
-                    className="w-full text-xs px-3.5 py-2 pr-16 rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-brand-600 bg-gray-50/50"
-                  />
+              </div>
+
+              <div className="space-y-2.5 text-xs flex-1">
+                <div className="flex items-center gap-2 text-gray-800 font-bold">
+                  <Smartphone className="w-4 h-4 text-[#0068FF] shrink-0" />
+                  <span>Các bước xác thực nhanh (10 giây):</span>
+                </div>
+                <ol className="text-[11px] text-gray-600 space-y-1 list-decimal list-inside">
+                  <li>Mở ứng dụng <strong>Zalo</strong> trên điện thoại, chọn <strong>Quét QR</strong>.</li>
+                  <li>Quét mã QR bên cạnh và bấm <strong>Xác nhận tạo tài khoản</strong>.</li>
+                  <li>Website sẽ tự động đăng nhập tài khoản mới cho bạn!</li>
+                </ol>
+
+                <div className="flex items-center gap-2 pt-1 flex-wrap">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#0068FF]">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    Đang chờ quét mã QR trên Zalo...
+                  </span>
                   <button
                     type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-bold text-gray-500 hover:text-gray-800 px-1.5 py-0.5 cursor-pointer"
+                    onClick={onRefreshQr}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#005BE0] text-[11px] font-bold transition cursor-pointer"
                   >
-                    {showPassword ? 'Ẩn' : 'Hiện'}
+                    <RefreshCw className="w-3 h-3" /> Tạo lại mã QR
                   </button>
                 </div>
-                <p className="text-[10px] text-gray-500">
-                  Hệ thống sẽ tự động tạo tài khoản và đăng nhập cho bạn sau khi đặt hàng. Bạn có thể tự đặt mật khẩu hoặc dùng mặc định <strong>123456</strong>.
-                </p>
+
+                {isLocalhost && zaloQr.verifyUrl && (
+                  <a
+                    href={zaloQr.verifyUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-[11px] text-gray-500 hover:text-[#0068FF] underline"
+                  >
+                    <ExternalLink className="w-3 h-3" /> Mở trang xác nhận (chỉ hiện khi test localhost)
+                  </a>
+                )}
               </div>
+            </div>
+          ) : (
+            <div className="flex items-center justify-between bg-white p-3.5 rounded-xl border border-blue-100 text-xs">
+              <span className="text-gray-600">Bấm để tạo mã QR đăng nhập Zalo cho số <strong>{cleanPhone}</strong>.</span>
+              <button
+                type="button"
+                onClick={onRefreshQr}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0068FF] hover:bg-[#0055D4] text-white font-bold cursor-pointer"
+              >
+                <QrCode className="w-4 h-4" /> Hiện mã QR Zalo
+              </button>
+            </div>
+          )}
+
+          {zaloQrError && (
+            <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 font-bold flex items-center justify-between gap-2">
+              <span className="flex items-center gap-1.5">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                {zaloQrError}
+              </span>
+              <button
+                type="button"
+                onClick={onRefreshQr}
+                className="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold cursor-pointer shrink-0"
+              >
+                Thử lại
+              </button>
             </div>
           )}
         </div>
@@ -269,4 +280,3 @@ export default function DeliveryAddressForm({
     </div>
   );
 }
-
