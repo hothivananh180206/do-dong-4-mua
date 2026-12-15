@@ -41,7 +41,7 @@ export default function ProductDetailPage({ params }) {
 
   if (loading) {
     return (
-      <div className="max-w-7xl mx-auto px-4 py-20 animate-pulse space-y-8">
+      <div className="w-full px-4 sm:px-6 lg:px-8 py-20 animate-pulse space-y-8">
         <div className="h-8 bg-gray-200 rounded-2xl w-1/4" />
         <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
           <div className="aspect-square bg-gray-200 rounded-3xl" />
@@ -82,7 +82,7 @@ export default function ProductDetailPage({ params }) {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 space-y-14">
+    <div className="w-full px-4 sm:px-6 lg:px-8 py-10 space-y-14">
       {/* Breadcrumb */}
       <div className="flex items-center gap-2.5 text-gray-500 font-bold">
         <Link href="/" className="hover:text-brand-600 transition cursor-pointer">Trang chủ</Link>

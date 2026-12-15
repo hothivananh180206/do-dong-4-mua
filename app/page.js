@@ -130,7 +130,7 @@ function HomeContent() {
   return (
     <div className="space-y-8 pt-5 sm:pt-7 pb-20">
       {/* 1. Sản phẩm lên trên cùng & Banner nằm xen kẽ bên dưới */}
-      <div id="product-section" className="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
+      <div id="product-section" className="w-full px-3 sm:px-5 lg:px-6 space-y-6">
         {/* Thanh tiêu đề rực rỡ 4 mùa */}
         <div className="rounded-3xl bg-gradient-to-r from-emerald-500 via-teal-500 via-amber-400 to-rose-500 p-[2px] shadow-md">
           <div className="bg-gradient-to-r from-emerald-50/95 via-amber-50/95 to-rose-50/95 backdrop-blur-sm rounded-[22px] px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
