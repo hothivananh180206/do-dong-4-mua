@@ -23,7 +23,6 @@ export default function DeliveryAddressForm({
   zaloQrError,
   qrCountdown,
   onRefreshQr,
-  zaloCreatedAccount,
 }) {
   const cleanPhone = formData.phone.trim().replace(/[\s\.\-]+/g, '');
   const isPhoneValid = /^(0|\+84)[0-9]{9}$/.test(cleanPhone);
@@ -104,32 +103,7 @@ export default function DeliveryAddressForm({
         </div>
       )}
 
-      {/* TH2: Khách hàng vừa tạo tài khoản tự động qua quét mã QR Zalo */}
-      {zaloCreatedAccount && (
-        <div className="p-4 bg-emerald-50 border border-emerald-300 rounded-2xl space-y-2 animate-fadeIn">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-black text-emerald-800 flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-              Đã quét QR Zalo & Tạo tài khoản tự động thành công!
-            </span>
-            <span className="text-[10px] font-extrabold bg-white text-emerald-700 px-2 py-0.5 rounded-md border border-emerald-200">
-              Đã đăng nhập
-            </span>
-          </div>
-          <div className="bg-white/90 rounded-xl p-3 border border-emerald-200 grid grid-cols-2 gap-2 text-xs">
-            <div>
-              <span className="text-[11px] text-gray-500 block">Tài khoản (SĐT):</span>
-              <strong className="font-mono text-gray-900">{zaloCreatedAccount.phone}</strong>
-            </div>
-            <div>
-              <span className="text-[11px] text-gray-500 block">Mật khẩu mặc định:</span>
-              <strong className="font-mono text-emerald-700">{zaloCreatedAccount.initial_password}</strong>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* TH3: Khách hàng mới (chưa có tài khoản) -> Hiện mã QR quét bằng app Zalo */}
+      {/* TH2: Khách hàng mới (chưa có tài khoản) -> Hiện mã QR quét bằng app Zalo */}
       {!currentUser && !phoneExists && isPhoneValid && (
         <div className="p-4 bg-gradient-to-br from-blue-50/90 via-sky-50/70 to-white border border-blue-200 rounded-2xl space-y-3 animate-fadeIn">
           <div className="flex items-center justify-between gap-2 flex-wrap">
