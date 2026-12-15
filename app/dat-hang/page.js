@@ -36,13 +36,12 @@ export default function CheckoutPage() {
   const [generatingQr, setGeneratingQr] = useState(false);
   const [zaloQrError, setZaloQrError] = useState('');
   const [qrCountdown, setQrCountdown] = useState(0);
-  const [zaloCreatedAccount, setZaloCreatedAccount] = useState(null); // { phone, initial_password }
 
   const [orderSuccess, setOrderSuccess] = useState(false);
 
   // Đếm ngược hạn mã QR (5 phút)
   useEffect(() => {
-    if (!zaloQr?.expiresAt || zaloCreatedAccount) {
+    if (!zaloQr?.expiresAt || currentUser) {
       setQrCountdown(0);
       return;
     }
@@ -53,7 +52,7 @@ export default function CheckoutPage() {
     updateTimer();
     const timer = setInterval(updateTimer, 1000);
     return () => clearInterval(timer);
-  }, [zaloQr, zaloCreatedAccount]);
+  }, [zaloQr, currentUser]);
 
   // Load user from localStorage if logged in
   useEffect(() => {
@@ -188,7 +187,7 @@ export default function CheckoutPage() {
 
   // Polling kiểm tra khách hàng đã quét mã QR trên app Zalo chưa
   useEffect(() => {
-    if (!zaloQr?.token || currentUser || zaloCreatedAccount) return;
+    if (!zaloQr?.token || currentUser) return;
 
     const interval = setInterval(async () => {
       try {
@@ -199,13 +198,10 @@ export default function CheckoutPage() {
         if (data.data?.status === 'CONFIRMED' && data.data?.user) {
           saveAuthSession(data.data.user);
           setCurrentUser(data.data.user);
-          setZaloCreatedAccount({
-            phone: data.data.user.phone,
-            initial_password: data.data.initial_password || '123456',
-          });
+          setZaloQr(null);
           setFormData((prev) => ({
             ...prev,
-            receiver_name: prev.receiver_name.trim() || data.data.user.full_name || '',
+            receiver_name: data.data.user.full_name || prev.receiver_name.trim() || '',
             phone: data.data.user.phone,
           }));
           setErrorMsg('');
@@ -220,7 +216,7 @@ export default function CheckoutPage() {
     }, 1500);
 
     return () => clearInterval(interval);
-  }, [zaloQr, currentUser, zaloCreatedAccount]);
+  }, [zaloQr, currentUser]);
 
   const shippingFee = 0;
   const totalAmount = subtotal + shippingFee;
@@ -286,12 +282,7 @@ export default function CheckoutPage() {
           sessionStorage.removeItem('dodong4mua_checkout_draft');
         } catch (err) {}
 
-        const isNewAcc = Boolean(zaloCreatedAccount || data.data?.is_new_account);
-        const pwdParam = encodeURIComponent(
-          zaloCreatedAccount?.initial_password || data.data?.initial_password || '123456'
-        );
-        const querySuffix = isNewAcc ? `?new_account=1&pwd=${pwdParam}` : '';
-        router.push(`/don-hang/${data.data.order_code}${querySuffix}`);
+        router.push(`/don-hang/${data.data.order_code}`);
       } else {
         setErrorMsg(data.message || 'Có lỗi xảy ra khi tạo đơn hàng');
       }
@@ -365,7 +356,6 @@ export default function CheckoutPage() {
               zaloQrError={zaloQrError}
               qrCountdown={qrCountdown}
               onRefreshQr={() => generateZaloQr(formData.phone, formData.receiver_name, formData.address)}
-              zaloCreatedAccount={zaloCreatedAccount}
             />
 
             <PaymentMethodSelector
