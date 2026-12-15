@@ -282,10 +282,7 @@ export default function CheckoutPage() {
           sessionStorage.removeItem('dodong4mua_checkout_draft');
         } catch (err) {}
 
-        const isNewAcc = Boolean(data.data?.is_new_account);
-        const pwdParam = encodeURIComponent(data.data?.initial_password || '123456');
-        const querySuffix = isNewAcc ? `?new_account=1&pwd=${pwdParam}` : '';
-        router.push(`/don-hang/${data.data.order_code}${querySuffix}`);
+        router.push(`/don-hang/${data.data.order_code}`);
       } else {
         setErrorMsg(data.message || 'Có lỗi xảy ra khi tạo đơn hàng');
       }

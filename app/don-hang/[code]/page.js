@@ -3,42 +3,24 @@
 import React, { useState, useEffect, use, Suspense } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
 import { ArrowLeft, CheckCircle2, XCircle } from 'lucide-react';
 
-import OrderAutoAccountBanner from '@/components/order/OrderAutoAccountBanner';
 import OrderHeaderBanner from '@/components/order/OrderHeaderBanner';
 import OrderVietQrBox from '@/components/order/OrderVietQrBox';
 import OrderTrackingStepper from '@/components/order/OrderTrackingStepper';
 import OrderDeliveryAndPaymentInfo from '@/components/order/OrderDeliveryAndPaymentInfo';
 import OrderCostSummary from '@/components/order/OrderCostSummary';
 import OrderItemsTable from '@/components/order/OrderItemsTable';
-import ChangePasswordModal from '@/components/order/ChangePasswordModal';
 import CancelOrderModal from '@/components/order/CancelOrderModal';
 import FullQrModal from '@/components/order/FullQrModal';
 
 function OrderDetailContent({ code }) {
-  const searchParams = useSearchParams();
-  const isNewAccount = searchParams.get('new_account') === '1';
-  const initialPwd = searchParams.get('pwd') || '123456';
-
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [cancelReason, setCancelReason] = useState('Đổi ý không mua nữa');
   const [cancelling, setCancelling] = useState(false);
   const [toast, setToast] = useState(null);
-
-  // Auto-created account password state & modal
-  const [currentPassword, setCurrentPassword] = useState(initialPwd);
-  const [copiedPwd, setCopiedPwd] = useState(false);
-  const [showChangePwdModal, setShowChangePwdModal] = useState(false);
-  const [oldPwdInput, setOldPwdInput] = useState(initialPwd);
-  const [newPwdInput, setNewPwdInput] = useState('');
-  const [confirmPwdInput, setConfirmPwdInput] = useState('');
-  const [showNewPwd, setShowNewPwd] = useState(false);
-  const [changingPwd, setChangingPwd] = useState(false);
-  const [changePwdError, setChangePwdError] = useState('');
 
   const [copiedField, setCopiedField] = useState(null);
   const [showFullQrModal, setShowFullQrModal] = useState(false);
@@ -72,60 +54,6 @@ function OrderDetailContent({ code }) {
   useEffect(() => {
     fetchOrder();
   }, [code]);
-
-  const handleCopyPassword = () => {
-    navigator.clipboard.writeText(currentPassword);
-    setCopiedPwd(true);
-    showToast('Đã sao chép mật khẩu vào bộ nhớ tạm!', 'success');
-    setTimeout(() => setCopiedPwd(false), 2500);
-  };
-
-  const handleChangePassword = async (e) => {
-    e.preventDefault();
-    setChangePwdError('');
-
-    if (!newPwdInput || newPwdInput.length < 8) {
-      setChangePwdError('Mật khẩu mới phải có tối thiểu 8 ký tự.');
-      return;
-    }
-    if (!/[A-Z]/.test(newPwdInput) || !/[a-z]/.test(newPwdInput) || !/[0-9]/.test(newPwdInput)) {
-      setChangePwdError('Mật khẩu mới phải chứa ít nhất 1 chữ in hoa, 1 chữ in thường và 1 chữ số.');
-      return;
-    }
-
-    if (newPwdInput !== confirmPwdInput) {
-      setChangePwdError('Xác nhận mật khẩu mới không khớp.');
-      return;
-    }
-
-    setChangingPwd(true);
-    try {
-      const res = await fetch('/api/customer/change-password', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          user_id: order?.user_id,
-          old_password: oldPwdInput,
-          new_password: newPwdInput,
-        }),
-      });
-
-      const data = await res.json();
-      if (data.success) {
-        setCurrentPassword(newPwdInput);
-        setShowChangePwdModal(false);
-        setNewPwdInput('');
-        setConfirmPwdInput('');
-        showToast('Đổi mật khẩu thành công! Quý khách vui lòng ghi nhớ mật khẩu mới nhé.', 'success');
-      } else {
-        setChangePwdError(data.message || 'Đổi mật khẩu thất bại.');
-      }
-    } catch (err) {
-      setChangePwdError('Không thể kết nối máy chủ.');
-    } finally {
-      setChangingPwd(false);
-    }
-  };
 
   const handleCancelOrder = async () => {
     setCancelling(true);
@@ -209,20 +137,6 @@ function OrderDetailContent({ code }) {
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-      {/* Auto-created account banner */}
-      {isNewAccount && (
-        <OrderAutoAccountBanner
-          phone={order.phone}
-          currentPassword={currentPassword}
-          copiedPwd={copiedPwd}
-          onCopyPassword={handleCopyPassword}
-          onOpenChangePwdModal={() => {
-            setOldPwdInput(currentPassword);
-            setShowChangePwdModal(true);
-          }}
-        />
-      )}
-
       {/* Top Banner */}
       <OrderHeaderBanner
         order={order}
@@ -267,22 +181,6 @@ function OrderDetailContent({ code }) {
       <OrderItemsTable items={order.items} />
 
       {/* Modals */}
-      <ChangePasswordModal
-        show={showChangePwdModal}
-        onClose={() => setShowChangePwdModal(false)}
-        oldPwdInput={oldPwdInput}
-        setOldPwdInput={setOldPwdInput}
-        newPwdInput={newPwdInput}
-        setNewPwdInput={setNewPwdInput}
-        confirmPwdInput={confirmPwdInput}
-        setConfirmPwdInput={setConfirmPwdInput}
-        showNewPwd={showNewPwd}
-        setShowNewPwd={setShowNewPwd}
-        changingPwd={changingPwd}
-        changePwdError={changePwdError}
-        onSubmit={handleChangePassword}
-      />
-
       <CancelOrderModal
         show={showCancelModal}
         onClose={() => setShowCancelModal(false)}
