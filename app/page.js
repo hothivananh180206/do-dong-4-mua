@@ -131,31 +131,6 @@ function HomeContent() {
     <div className="space-y-8 pt-5 sm:pt-7 pb-20">
       {/* 1. Sản phẩm lên trên cùng & Banner nằm xen kẽ bên dưới */}
       <div id="product-section" className="w-full px-3 sm:px-5 lg:px-6 space-y-6">
-        {/* Thanh tiêu đề rực rỡ 4 mùa */}
-        <div className="rounded-3xl bg-gradient-to-r from-emerald-500 via-teal-500 via-amber-400 to-rose-500 p-[2px] shadow-md">
-          <div className="bg-gradient-to-r from-emerald-50/95 via-amber-50/95 to-rose-50/95 backdrop-blur-sm rounded-[22px] px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-amber-500 text-white shadow-sm text-base">
-                🍓
-              </span>
-              <div>
-                <h1 className="text-base sm:text-lg font-black tracking-tight bg-gradient-to-r from-emerald-700 via-orange-600 to-rose-600 bg-clip-text text-transparent">
-                  Trái Cây Tươi Ngon 4 Mùa
-                </h1>
-                <p className="text-[11px] sm:text-xs font-semibold text-slate-600">
-                  Xuân • Hạ • Thu • Đông — Thu hái tận vườn, bao ăn đổi trả 24h
-                </p>
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-extrabold">
-              <span className="px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 border border-rose-200">🌸 Xuân</span>
-              <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-700 border border-amber-200">☀️ Hạ</span>
-              <span className="px-2.5 py-1 rounded-full bg-orange-100 text-orange-700 border border-orange-200">🍂 Thu</span>
-              <span className="px-2.5 py-1 rounded-full bg-sky-100 text-sky-700 border border-sky-200">❄️ Đông</span>
-            </div>
-          </div>
-        </div>
-
         {/* 2. Bộ lọc danh mục & giá */}
         <ProductFilterSection
           categories={categories}
