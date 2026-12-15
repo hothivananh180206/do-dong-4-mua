@@ -184,8 +184,8 @@ export default function Navbar() {
   return (
     <header className="sticky top-0 z-40 shadow-md transition-all">
       {/* Top announcement bar - nền trắng, rộng & thoáng hơn */}
-      <div className="bg-white text-brand-900 py-2.5 px-4 sm:px-8 border-b border-emerald-100 text-xs sm:text-[13px]">
-        <div className="max-w-[1440px] mx-auto flex flex-wrap justify-between items-center gap-3">
+      <div className="bg-white text-brand-900 py-2.5 px-3 sm:px-6 lg:px-8 border-b border-emerald-100 text-xs sm:text-[13px]">
+        <div className="w-full flex flex-wrap justify-between items-center gap-3">
           <div className="flex items-center gap-3">
             {activeBranchCount === null ? (
               <div className="flex items-center gap-1.5 py-0.5">
@@ -237,7 +237,7 @@ export default function Navbar() {
 
       {/* Main navigation - nền xanh sáng rực rỡ */}
       <div className="bg-gradient-to-r from-brand-600 via-emerald-500 to-teal-500 text-white">
-        <div className="max-w-[1440px] mx-auto px-4 py-3.5 sm:px-8">
+        <div className="w-full px-3 py-3.5 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between gap-4">
           {/* Logo & Thuong hieu dong 100% (FR-043) */}
           {siteSettings === null ? (
@@ -466,7 +466,7 @@ export default function Navbar() {
 
       {/* Danh mục sản phẩm nổi bật - dải sắc màu */}
       <div className="bg-gradient-to-r from-emerald-50 via-amber-50 to-rose-50 border-b border-emerald-100">
-        <div className="max-w-[1440px] mx-auto px-4 py-2 sm:px-8 hidden sm:flex items-center justify-between gap-3 overflow-x-auto text-xs">
+        <div className="w-full px-3 py-2 sm:px-6 lg:px-8 hidden sm:flex items-center justify-between gap-3 overflow-x-auto text-xs">
           <div className="flex items-center gap-2 shrink-0">
             <span className="font-extrabold text-brand-900 uppercase tracking-wider mr-1 text-[11px]">Danh Mục:</span>
             <button

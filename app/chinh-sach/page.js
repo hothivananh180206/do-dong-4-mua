@@ -82,7 +82,7 @@ function PolicyContent() {
 
   return (
     <div className="min-h-screen bg-slate-50/70 py-8 sm:py-12">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-6 sm:space-y-8">
+      <div className="w-full px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
         {/* Breadcrumb & Navigation Back */}
         <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2 text-slate-500 font-medium">

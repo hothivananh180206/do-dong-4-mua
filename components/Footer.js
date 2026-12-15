@@ -57,7 +57,7 @@ export default function Footer() {
     <footer className="bg-gradient-to-br from-brand-950 via-emerald-950 to-teal-950 text-emerald-100 pb-10">
       <div className="h-1.5 w-full bg-gradient-to-r from-emerald-400 via-amber-400 via-orange-500 to-rose-500 mb-12" />
       {/* Thông tin chân trang hệ thống */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 md:grid-cols-3 gap-10 lg:gap-12 pb-10 border-b border-brand-900">
+      <div className="w-full px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-3 gap-10 lg:gap-12 pb-10 border-b border-brand-900">
         {/* Cột 1 - Thương hiệu & Liên hệ */}
         <div className="space-y-4">
           <div className="flex items-center gap-3">
@@ -189,7 +189,7 @@ export default function Footer() {
       </div>
 
       {/* Bottom Bar: Copyright, Admin Portal, Academic Note */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 text-center text-emerald-400/90 text-xs font-medium">
+      <div className="w-full px-4 sm:px-6 lg:px-8 pt-6 text-center text-emerald-400/90 text-xs font-medium">
         <div>
           {siteSettings?.site_name ? `© 2026 ${siteSettings.site_name}. Tất cả các quyền được bảo lưu.` : '© 2026. Tất cả các quyền được bảo lưu.'}
         </div>
