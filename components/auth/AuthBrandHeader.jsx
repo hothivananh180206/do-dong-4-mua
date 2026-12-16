@@ -10,8 +10,8 @@ export default function AuthBrandHeader({ title, subtitle }) {
         <div className="w-10 h-10 bg-brand-600 rounded-2xl flex items-center justify-center text-white text-xl shadow-md">
           🍉
         </div>
-        <span className="text-xl font-black text-brand-700">
-          ĐỔ ĐỐNG <span className="text-accent-500">4 MÙA</span>
+        <span className="text-xl font-black text-accent-500">
+          ĐỔ ĐỐNG 4 MÙA
         </span>
       </Link>
       {title && (

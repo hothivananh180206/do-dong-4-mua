@@ -60,15 +60,39 @@ export default function ProductFilterSection({
   };
 
   return (
-    <div className="space-y-3 bg-white/90 backdrop-blur-sm border border-emerald-100 rounded-3xl p-3.5 sm:px-5 shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-xs font-extrabold text-emerald-800">
-          <span className="w-2.5 h-2.5 rounded-full bg-gradient-to-r from-emerald-500 to-orange-500"></span>
-          <span>Bộ Lọc & Sắp Xếp Sản Phẩm</span>
+    <div className="space-y-3">
+      <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+        {/* Category tabs */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+          <button
+            type="button"
+            onClick={() => onUpdateFilters({ category: '' })}
+            className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+              currentCategory === ''
+                ? 'bg-brand-700 text-white shadow-md'
+                : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50'
+            }`}
+          >
+            Tất Cả Danh Mục
+          </button>
+          {categories.map((c) => (
+            <button
+              type="button"
+              key={c.id}
+              onClick={() => onUpdateFilters({ category: c.slug })}
+              className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                currentCategory === c.slug
+                  ? 'bg-brand-700 text-white shadow-md'
+                  : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50'
+              }`}
+            >
+              {c.name} ({c.product_count || 0})
+            </button>
+          ))}
         </div>
 
-        {/* Quick Filters & Sort Selector (không lặp lại danh mục đã có trên Navbar) */}
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0 ml-auto">
+        {/* Quick Filters & Sort Selector */}
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           {/* Lọc theo Khoảng giá */}
           <div className="relative">
             <select
@@ -184,7 +208,7 @@ export default function ProductFilterSection({
 
           {/* Sắp xếp */}
           <div className="flex items-center gap-1.5">
-            <span className="text-gray-400 font-bold text-xs flex items-center gap-1">
+            <span className="text-emerald-200 font-bold text-xs flex items-center gap-1">
               <SlidersHorizontal className="w-3.5 h-3.5" />
             </span>
             <select
@@ -204,7 +228,7 @@ export default function ProductFilterSection({
 
       {/* Active Filter Notification Bar */}
       {(currentSearch || currentCategory || currentSeason || inStockFilter || discountedFilter || minPriceParam || maxPriceParam) && (
-        <div className="bg-emerald-50/80 border border-emerald-200 px-4 py-2.5 rounded-2xl flex flex-wrap items-center justify-between gap-2 text-xs shadow-sm">
+        <div className="bg-white/95 border border-emerald-200 px-4 py-2.5 rounded-2xl flex flex-wrap items-center justify-between gap-2 text-xs shadow-sm">
           <div className="text-brand-900 font-medium flex flex-wrap items-center gap-1.5">
             <span className="font-bold text-slate-500">Đang lọc theo:</span>
             {currentSearch && (

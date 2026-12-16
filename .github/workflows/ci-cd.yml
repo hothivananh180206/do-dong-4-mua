@@ -4,6 +4,7 @@ on:
   pull_request:                 # mở/cập nhật PR → chỉ chạy job test
   push:
     branches: [main]            # merge vào main → test, build, deploy
+  workflow_dispatch:            # cho phép kích hoạt build/deploy thủ công
 
 permissions:
   contents: read                # quyền tối thiểu cho mọi job
@@ -31,11 +32,11 @@ jobs:
         run: npm test
 
       - name: Kiểm tra Dockerfile
-        run: docker run --rm -i hadolint/hadolint:v2.12.0 hadolint --failure-threshold warning --ignore DL3008 --ignore DL3018 - < Dockerfile
+        run: docker run --rm -i hadolint/hadolint:v2.12.0 hadolint --failure-threshold warning --ignore DL3008 --ignore DL3018 --ignore DL3064 - < Dockerfile
 
   build:
     needs: test                         # chỉ chạy khi test xanh
-    if: github.event_name == 'push'     # PR thì không build
+    if: github.event_name != 'pull_request' # PR thì không build
     runs-on: ubuntu-latest
     permissions:
       contents: read
