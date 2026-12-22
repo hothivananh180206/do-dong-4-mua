@@ -19,6 +19,7 @@ export async function POST(request) {
     const cleanPhone = (body.phone || '').trim().replace(/[\s\.\-]+/g, '');
     const fullName = (body.full_name || '').trim();
     const address = (body.address || '').trim();
+    const allowExisting = body.mode === 'login';
 
     const phoneRegex = /^(0|\+84)[0-9]{9}$/;
     if (!phoneRegex.test(cleanPhone)) {
@@ -28,18 +29,29 @@ export async function POST(request) {
       );
     }
 
-    const existing = await query('SELECT id FROM users WHERE phone = ? LIMIT 1', [cleanPhone]);
+    const existing = await query('SELECT id, role_id, full_name, status FROM users WHERE phone = ? LIMIT 1', [cleanPhone]);
     if (existing.length > 0) {
-      return NextResponse.json(
-        { success: false, exists: true, message: 'Số điện thoại này đã có tài khoản trên hệ thống. Vui lòng đăng nhập!' },
-        { status: 409 }
-      );
+      const found = existing[0];
+      if (!allowExisting) {
+        return NextResponse.json(
+          { success: false, exists: true, message: 'Số điện thoại này đã có tài khoản trên hệ thống. Vui lòng đăng nhập!' },
+          { status: 409 }
+        );
+      }
+      if (found.status === 0) {
+        return NextResponse.json(
+          { success: false, message: 'Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.' },
+          { status: 403 }
+        );
+      }
     }
 
+    const sessionMode = existing.length > 0 && allowExisting ? 'login' : 'register';
     const session = createZaloQrSession({
       phone: cleanPhone,
-      full_name: fullName,
+      full_name: fullName || existing[0]?.full_name || '',
       address,
+      mode: sessionMode,
     });
 
     const origin = resolvePublicOrigin(request);
@@ -58,6 +70,7 @@ export async function POST(request) {
       data: {
         token: session.token,
         phone: session.phone,
+        mode: session.mode,
         verifyUrl,
         qrDataUrl,
         expiresAt: session.expiresAt,
@@ -88,6 +101,7 @@ export async function GET(request) {
       data: {
         token: session.token,
         status: session.status,
+        mode: session.mode || 'register',
         phone: session.phone,
         full_name: session.full_name,
         expiresAt: session.expiresAt,

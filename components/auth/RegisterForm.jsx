@@ -224,6 +224,19 @@ export default function RegisterForm({
         )}
       </button>
 
+      <div className="relative flex items-center py-1">
+        <div className="flex-grow border-t border-gray-200"></div>
+        <span className="shrink mx-3 text-[11px] font-bold text-gray-400 uppercase">Hoặc</span>
+        <div className="flex-grow border-t border-gray-200"></div>
+      </div>
+
+      <Link
+        href="/dang-nhap-zalo?from=register"
+        className="w-full py-2.5 px-4 bg-[#0068FF] hover:bg-[#0055D4] text-white font-extrabold rounded-xl text-xs shadow-sm transition flex items-center justify-center cursor-pointer"
+      >
+        <span>Đăng ký bằng Zalo</span>
+      </Link>
+
       <div className="text-center pt-2 text-xs text-gray-500">
         Đã có tài khoản?{' '}
         <Link href="/dang-nhap" className="font-bold text-brand-600 hover:text-brand-700 hover:underline">

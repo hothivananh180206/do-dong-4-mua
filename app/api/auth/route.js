@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
 import { getRealClientIp, getUserAgent } from '@/lib/logger';
 import { verifyPassword, hashPassword } from '@/lib/auth-passwords';
+import { buildAuthUserSession } from '@/lib/auth-user-session';
 
 // Bộ nhớ theo dõi số lần đăng nhập sai theo BR-010 (5 lần sai -> khóa 15 phút)
 if (!global.__failedLogins) {
@@ -92,44 +93,13 @@ export async function POST(request) {
       console.error('Lỗi ghi system_logs:', logErr);
     }
 
-    // Lấy danh sách quyền của tài khoản quản trị theo SRS FR-039 & BR-026
-    let permissions = [];
-    if (user.role_id === 1) {
-      permissions = ['*'];
-    } else if (user.role_id === 2) {
-      const userPerms = await query(
-        `SELECT p.permission_name FROM user_permissions up
-         JOIN permissions p ON up.permission_id = p.id
-         WHERE up.user_id = ?`,
-        [user.id]
-      );
-      if (userPerms && userPerms.length > 0) {
-        permissions = userPerms.map((p) => p.permission_name);
-      } else {
-        const rolePerms = await query(
-          `SELECT p.permission_name FROM role_permissions rp
-           JOIN permissions p ON rp.permission_id = p.id
-           WHERE rp.role_id = ?`,
-          [user.role_id]
-        );
-        permissions = rolePerms.map((p) => p.permission_name);
-      }
-    }
+    // Lấy danh sách quyền và xây dựng session chuẩn theo SRS FR-039 & BR-026
+    const sessionUser = await buildAuthUserSession(user);
 
     return NextResponse.json({
       success: true,
       message: 'Đăng nhập thành công',
-      user: {
-        id: user.id,
-        full_name: user.full_name,
-        phone: user.phone,
-        address: user.address,
-        role_id: user.role_id,
-        role_name: user.role_name,
-        branch_id: user.branch_id,
-        isAdmin: user.role_id === 1 || user.role_id === 2,
-        permissions
-      }
+      user: sessionUser,
     });
   } catch (error) {
     console.error('Error during login:', error);

@@ -40,7 +40,7 @@ function ZaloVerifyContent() {
           if (data.data.status === 'CONFIRMED' && data.data.user) {
             setConfirmedData({
               user: data.data.user,
-              initial_password: data.data.initial_password || '123456',
+              initial_password: data.data.initial_password || null,
             });
           } else if (data.data.status === 'EXPIRED') {
             setErrorMsg('Mã QR đã hết hạn (quá 5 phút). Vui lòng bấm tạo lại mã QR mới trên màn hình đặt hàng.');
@@ -122,9 +122,11 @@ function ZaloVerifyContent() {
                 <CheckCircle2 className="w-9 h-9" />
               </div>
               <div className="space-y-1">
-                <h2 className="text-lg font-black text-emerald-800">Tạo Tài Khoản Thành Công!</h2>
+                <h2 className="text-lg font-black text-emerald-800">
+                  {confirmedData.initial_password ? 'Tạo Tài Khoản Thành Công!' : 'Đăng Nhập Zalo Thành Công!'}
+                </h2>
                 <p className="text-xs text-gray-600 leading-relaxed">
-                  Màn hình đặt hàng trên máy tính đã tự động đăng nhập tài khoản của bạn. Bạn có thể đóng cửa sổ này và bấm <strong>Xác nhận đặt hàng</strong>.
+                  Trình duyệt trên máy tính của bạn đã tự động đăng nhập. Bạn có thể đóng cửa sổ này để tiếp tục mua sắm.
                 </p>
               </div>
 
@@ -137,17 +139,20 @@ function ZaloVerifyContent() {
                   <span className="text-gray-500">Số điện thoại đăng nhập:</span>
                   <strong className="font-mono text-emerald-800">{confirmedData.user?.phone}</strong>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-500">Mật khẩu tài khoản:</span>
-                  <strong className="font-mono text-emerald-800">{confirmedData.initial_password}</strong>
-                </div>
+                {confirmedData.initial_password && (
+                  <div className="flex justify-between">
+                    <span className="text-gray-500">Mật khẩu tài khoản:</span>
+                    <strong className="font-mono text-emerald-800">{confirmedData.initial_password}</strong>
+                  </div>
+                )}
               </div>
 
               <Link
-                href="/"
+                href={confirmedData.user?.isAdmin ? '/admin' : '/'}
                 className="inline-flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-black transition"
               >
-                <ArrowLeft className="w-4 h-4" /> Về trang chủ Đổ Đống 4 Mùa
+                <ArrowLeft className="w-4 h-4" />{' '}
+                {confirmedData.user?.isAdmin ? 'Vào Cổng Quản Trị' : 'Về trang chủ Đổ Đống 4 Mùa'}
               </Link>
             </div>
           ) : errorMsg && !sessionInfo ? (
@@ -176,48 +181,52 @@ function ZaloVerifyContent() {
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-bold text-gray-700 mb-1 flex items-center gap-1.5">
-                  <User className="w-3.5 h-3.5 text-[#0068FF]" />
-                  Tên hiển thị tài khoản
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Nhập họ tên của bạn"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#0068FF] bg-gray-50"
-                />
-              </div>
+              {sessionInfo?.mode !== 'login' && (
+                <>
+                  <div>
+                    <label className="block text-xs font-bold text-gray-700 mb-1 flex items-center gap-1.5">
+                      <User className="w-3.5 h-3.5 text-[#0068FF]" />
+                      Tên hiển thị tài khoản
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Nhập họ tên của bạn"
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#0068FF] bg-gray-50"
+                    />
+                  </div>
 
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="text-xs font-bold text-gray-700 flex items-center gap-1.5">
-                    <Lock className="w-3.5 h-3.5 text-[#0068FF]" />
-                    Đặt mật khẩu (tùy chọn)
-                  </label>
-                  <span className="text-[10px] text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md font-semibold">
-                    Mặc định: 123456
-                  </span>
-                </div>
-                <div className="relative">
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    placeholder="Tối thiểu 6 ký tự hoặc để trống"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="w-full text-xs px-3.5 py-2.5 pr-14 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#0068FF] bg-gray-50"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-bold text-gray-500 cursor-pointer"
-                  >
-                    {showPassword ? 'Ẩn' : 'Hiện'}
-                  </button>
-                </div>
-              </div>
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="text-xs font-bold text-gray-700 flex items-center gap-1.5">
+                        <Lock className="w-3.5 h-3.5 text-[#0068FF]" />
+                        Đặt mật khẩu (tùy chọn)
+                      </label>
+                      <span className="text-[10px] text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md font-semibold">
+                        Mặc định: 123456
+                      </span>
+                    </div>
+                    <div className="relative">
+                      <input
+                        type={showPassword ? 'text' : 'password'}
+                        placeholder="Tối thiểu 6 ký tự hoặc để trống"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        className="w-full text-xs px-3.5 py-2.5 pr-14 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#0068FF] bg-gray-50"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-bold text-gray-500 cursor-pointer"
+                      >
+                        {showPassword ? 'Ẩn' : 'Hiện'}
+                      </button>
+                    </div>
+                  </div>
+                </>
+              )}
 
               {errorMsg && (
                 <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 font-bold flex items-center gap-2">
@@ -234,12 +243,16 @@ function ZaloVerifyContent() {
                 {submitting ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Đang tạo tài khoản...</span>
+                    <span>{sessionInfo?.mode === 'login' ? 'Đang đăng nhập...' : 'Đang tạo tài khoản...'}</span>
                   </>
                 ) : (
                   <>
                     <ShieldCheck className="w-4 h-4" />
-                    <span>Xác nhận Zalo & Tạo tài khoản tự động</span>
+                    <span>
+                      {sessionInfo?.mode === 'login'
+                        ? 'Xác nhận đăng nhập qua Zalo'
+                        : 'Xác nhận Zalo & Tạo tài khoản tự động'}
+                    </span>
                   </>
                 )}
               </button>

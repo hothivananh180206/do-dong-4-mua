@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
 import { hashPassword } from '@/lib/auth-passwords';
+import { buildAuthUserSession } from '@/lib/auth-user-session';
 import { confirmZaloQrSession, getZaloQrSession } from '@/lib/zalo-qr-store';
 
 export async function POST(request) {
@@ -43,12 +44,47 @@ export async function POST(request) {
     const finalName = inputName || session.full_name || `Khách Zalo ${cleanPhone.slice(-4)}`;
     const initialPassword = inputPassword.length >= 6 ? inputPassword : '123456';
 
-    const existing = await query('SELECT id, role_id, full_name, phone, address FROM users WHERE phone = ? LIMIT 1', [cleanPhone]);
+    const existing = await query(
+      `SELECT u.id, u.role_id, u.branch_id, u.full_name, u.phone, u.address, u.status, r.role_name
+       FROM users u
+       LEFT JOIN roles r ON u.role_id = r.id
+       WHERE u.phone = ?
+       LIMIT 1`,
+      [cleanPhone]
+    );
     if (existing.length > 0) {
-      return NextResponse.json(
-        { success: false, message: 'Số điện thoại này đã có tài khoản trên hệ thống. Vui lòng đăng nhập trực tiếp.' },
-        { status: 409 }
+      const found = existing[0];
+      if (session.mode !== 'login') {
+        return NextResponse.json(
+          { success: false, message: 'Số điện thoại này đã có tài khoản trên hệ thống. Vui lòng đăng nhập trực tiếp.' },
+          { status: 409 }
+        );
+      }
+      if (found.status === 0) {
+        return NextResponse.json(
+          { success: false, message: 'Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.' },
+          { status: 403 }
+        );
+      }
+
+      const existingUserRecord = await buildAuthUserSession(found);
+
+      await query(
+        `INSERT INTO system_logs (user_id, action, module, description)
+         VALUES (?, 'ZALO_QR_LOGIN', 'AUTH', ?)`,
+        [found.id, `Đăng nhập qua quét mã QR Zalo (${existingUserRecord.role_name}): ${cleanPhone}`]
       );
+
+      confirmZaloQrSession(token, { user: existingUserRecord, initial_password: null });
+
+      return NextResponse.json({
+        success: true,
+        message: 'Xác thực đăng nhập qua Zalo thành công!',
+        data: {
+          user: existingUserRecord,
+          initial_password: null,
+        },
+      });
     }
 
     const hashedPassword = await hashPassword(initialPassword);

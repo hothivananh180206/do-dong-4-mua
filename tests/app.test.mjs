@@ -139,3 +139,21 @@ test('tính toán kích thước phủ kín và tọa độ cắt banner chuẩn
   });
   assert.equal(geoUnder.coversFrame, false);
 });
+
+test('trang đăng nhập bằng Zalo và chế độ login QR hoạt động đúng', async () => {
+  const { createZaloQrSession, getZaloQrSession } = await import('../lib/zalo-qr-store.js');
+  const loginSession = createZaloQrSession({ phone: '0987654321', full_name: 'Anh Tuấn', mode: 'login' });
+  assert.equal(loginSession.mode, 'login');
+  assert.equal(getZaloQrSession(loginSession.token)?.mode, 'login');
+
+  const zaloLoginPage = path.join(rootDir, 'app', 'dang-nhap-zalo', 'page.js');
+  assert.equal(fs.existsSync(zaloLoginPage), true);
+  const loginFormContent = fs.readFileSync(path.join(rootDir, 'components', 'auth', 'LoginForm.jsx'), 'utf8');
+  assert.match(loginFormContent, /\/dang-nhap-zalo/);
+
+  const registerFormContent = fs.readFileSync(path.join(rootDir, 'components', 'auth', 'RegisterForm.jsx'), 'utf8');
+  assert.match(registerFormContent, /\/dang-nhap-zalo\?from=register/);
+
+  const zaloQrRoute = fs.readFileSync(path.join(rootDir, 'app', 'api', 'auth', 'zalo-qr', 'route.js'), 'utf8');
+  assert.doesNotMatch(zaloQrRoute, /Tài khoản quản trị vui lòng đăng nhập bằng mật khẩu/);
+});
