@@ -302,7 +302,7 @@ export default function PromotionModals({
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {assignProductsModal.assignedProducts.map((p) => {
-                      const calculatedDiscount = Math.round((p.price * (1 - parseFloat(assignProductsModal.promotion.discount_percent) / 100)) / 1000) * 1000;
+                      const calculatedDiscount = Math.round(p.price * (1 - parseFloat(assignProductsModal.promotion.discount_percent) / 100));
                       return (
                         <tr key={p.id} className="hover:bg-slate-50/70 transition">
                           <td className="py-2.5 px-3">
