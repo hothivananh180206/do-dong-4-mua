@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, Suspense } from 'react';
+import React, { useState, useEffect, useCallback, useRef, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Phone, ArrowLeft, AlertCircle } from 'lucide-react';
+import { Phone, ArrowLeft, AlertCircle, LogIn } from 'lucide-react';
 import AuthBrandHeader from '@/components/auth/AuthBrandHeader';
 import ZaloQrScannerBox from '@/components/auth/ZaloQrScannerBox';
 import { saveAuthSession } from '@/lib/auth-session';
@@ -13,12 +13,15 @@ function ZaloLoginContent() {
   const searchParams = useSearchParams();
   const redirectPath = searchParams.get('redirect') || '/';
   const isFromRegister = searchParams.get('from') === 'register';
+  const qrMode = isFromRegister ? 'register' : 'login';
 
   const [phone, setPhone] = useState(searchParams.get('phone') || '');
+  const [phoneExists, setPhoneExists] = useState(false);
   const [zaloQr, setZaloQr] = useState(null);
   const [generatingQr, setGeneratingQr] = useState(false);
   const [zaloQrError, setZaloQrError] = useState('');
   const [qrCountdown, setQrCountdown] = useState(0);
+  const lastAttemptKeyRef = useRef('');
 
   const cleanPhone = phone.trim().replace(/[\s\.\-]+/g, '');
   const isPhoneValid = /^(0|\+84)[0-9]{9}$/.test(cleanPhone);
@@ -45,7 +48,9 @@ function ZaloLoginContent() {
       return;
     }
 
+    lastAttemptKeyRef.current = `${qrMode}:${targetPhone}`;
     setGeneratingQr(true);
+    setPhoneExists(false);
     setZaloQrError('');
     try {
       const res = await fetch('/api/auth/zalo-qr', {
@@ -53,13 +58,19 @@ function ZaloLoginContent() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           phone: targetPhone,
-          mode: 'login',
+          mode: qrMode,
         }),
       });
       const data = await res.json();
       if (data.success && data.data) {
+        setPhoneExists(false);
         setZaloQr(data.data);
+      } else if (data.exists) {
+        setPhoneExists(true);
+        setZaloQr(null);
+        setZaloQrError(data.message || 'Tài khoản đã tồn tại trên hệ thống.');
       } else {
+        setPhoneExists(false);
         setZaloQr(null);
         setZaloQrError(data.message || 'Không thể tạo mã QR Zalo. Vui lòng thử lại!');
       }
@@ -69,21 +80,24 @@ function ZaloLoginContent() {
     } finally {
       setGeneratingQr(false);
     }
-  }, [phone]);
+  }, [phone, qrMode]);
 
-  // Tự động tạo mã QR ngay khi nhập đủ số điện thoại hợp lệ
+  // Tự động kiểm tra / tạo mã QR ngay khi nhập đủ số điện thoại hợp lệ
   useEffect(() => {
     if (!isPhoneValid) {
+      lastAttemptKeyRef.current = '';
+      setPhoneExists(false);
       setZaloQr(null);
       setZaloQrError('');
       return;
     }
-    if (zaloQr && zaloQr.phone === cleanPhone) return;
+    const attemptKey = `${qrMode}:${cleanPhone}`;
+    if (lastAttemptKeyRef.current === attemptKey) return;
     const timer = setTimeout(() => {
       generateZaloQr(cleanPhone);
     }, 350);
     return () => clearTimeout(timer);
-  }, [cleanPhone, isPhoneValid, zaloQr, generateZaloQr]);
+  }, [cleanPhone, isPhoneValid, qrMode, generateZaloQr]);
 
   // Polling kiểm tra đã quét mã QR trên Zalo chưa
   useEffect(() => {
@@ -145,11 +159,40 @@ function ZaloLoginContent() {
             />
           </div>
           <p className="text-[11px] text-gray-500">
-            Khi nhập đủ 10 số hợp lệ, mã QR Zalo sẽ tự động xuất hiện bên dưới để bạn quét đăng nhập (tự tạo tài khoản nếu bạn chưa từng đăng ký).
+            {isFromRegister
+              ? 'Nhập đủ 10 số hợp lệ để tạo mã QR Zalo đăng ký tài khoản mới (nếu số điện thoại đã có tài khoản, hệ thống sẽ báo tài khoản đã tồn tại).'
+              : 'Khi nhập đủ 10 số hợp lệ, mã QR Zalo sẽ tự động xuất hiện bên dưới để bạn quét đăng nhập (tự tạo tài khoản nếu bạn chưa từng đăng ký).'}
           </p>
         </form>
 
-        {isPhoneValid ? (
+        {isPhoneValid && phoneExists ? (
+          <div className="p-4 bg-amber-50 border border-amber-300 rounded-2xl space-y-3 animate-fadeIn">
+            <div className="flex items-start gap-2.5 text-xs text-amber-900 font-bold">
+              <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+              <div>
+                <span>Tài khoản đã tồn tại</span>
+                <p className="text-[11px] text-amber-800 font-normal mt-0.5">
+                  Số điện thoại <strong>{cleanPhone}</strong> đã có tài khoản trên hệ thống. Vui lòng đăng nhập thay vì đăng ký mới!
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href={`/dang-nhap-zalo?phone=${encodeURIComponent(cleanPhone)}`}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0068FF] hover:bg-[#0055D4] text-white text-xs font-extrabold shadow-xs transition"
+              >
+                <LogIn className="w-3.5 h-3.5" />
+                <span>Đăng nhập bằng Zalo ngay</span>
+              </Link>
+              <Link
+                href={`/dang-nhap?phone=${encodeURIComponent(cleanPhone)}`}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold transition"
+              >
+                <span>Đăng nhập bằng mật khẩu</span>
+              </Link>
+            </div>
+          </div>
+        ) : isPhoneValid ? (
           <ZaloQrScannerBox
             cleanPhone={cleanPhone}
             zaloQr={zaloQr}
@@ -165,7 +208,7 @@ function ZaloLoginContent() {
             confirmStepText={
               zaloQr?.mode === 'login'
                 ? 'Xác nhận đăng nhập qua Zalo'
-                : 'Xác nhận Zalo & Tạo tài khoản tự động'
+                : 'Xác nhận tạo tài khoản'
             }
           />
         ) : zaloQrError ? (

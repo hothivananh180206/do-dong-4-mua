@@ -142,12 +142,19 @@ test('tính toán kích thước phủ kín và tọa độ cắt banner chuẩn
 
 test('trang đăng nhập bằng Zalo và chế độ login QR hoạt động đúng', async () => {
   const { createZaloQrSession, getZaloQrSession } = await import('../lib/zalo-qr-store.js');
-  const loginSession = createZaloQrSession({ phone: '0987654321', full_name: 'Anh Tuấn', mode: 'login' });
+  const loginSession = createZaloQrSession({ phone: '0987654321', full_name: 'Khách Demo', mode: 'login' });
   assert.equal(loginSession.mode, 'login');
   assert.equal(getZaloQrSession(loginSession.token)?.mode, 'login');
 
-  const zaloLoginPage = path.join(rootDir, 'app', 'dang-nhap-zalo', 'page.js');
-  assert.equal(fs.existsSync(zaloLoginPage), true);
+  const registerSession = createZaloQrSession({ phone: '0911223344', full_name: 'Khách Mới', mode: 'register' });
+  assert.equal(registerSession.mode, 'register');
+
+  const zaloLoginPagePath = path.join(rootDir, 'app', 'dang-nhap-zalo', 'page.js');
+  assert.equal(fs.existsSync(zaloLoginPagePath), true);
+  const zaloLoginPageContent = fs.readFileSync(zaloLoginPagePath, 'utf8');
+  assert.match(zaloLoginPageContent, /Tài khoản đã tồn tại/);
+  assert.match(zaloLoginPageContent, /isPhoneValid && phoneExists/);
+
   const loginFormContent = fs.readFileSync(path.join(rootDir, 'components', 'auth', 'LoginForm.jsx'), 'utf8');
   assert.match(loginFormContent, /\/dang-nhap-zalo/);
 
@@ -156,4 +163,5 @@ test('trang đăng nhập bằng Zalo và chế độ login QR hoạt động đ
 
   const zaloQrRoute = fs.readFileSync(path.join(rootDir, 'app', 'api', 'auth', 'zalo-qr', 'route.js'), 'utf8');
   assert.doesNotMatch(zaloQrRoute, /Tài khoản quản trị vui lòng đăng nhập bằng mật khẩu/);
+  assert.match(zaloQrRoute, /Tài khoản đã tồn tại/);
 });

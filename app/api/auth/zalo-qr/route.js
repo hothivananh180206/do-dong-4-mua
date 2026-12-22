@@ -34,7 +34,7 @@ export async function POST(request) {
       const found = existing[0];
       if (!allowExisting) {
         return NextResponse.json(
-          { success: false, exists: true, message: 'Số điện thoại này đã có tài khoản trên hệ thống. Vui lòng đăng nhập!' },
+          { success: false, exists: true, message: 'Tài khoản đã tồn tại! Số điện thoại này đã có trên hệ thống, vui lòng đăng nhập.' },
           { status: 409 }
         );
       }
