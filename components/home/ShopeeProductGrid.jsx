@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { PackageOpen, ChevronDown, Sparkles, ChevronRight } from 'lucide-react';
+import { PackageOpen, ChevronDown, Sparkles } from 'lucide-react';
 import ProductCard from '@/components/ProductCard';
 import { buildInterspersedProductSections } from '@/lib/banner-layout';
 
@@ -32,10 +32,6 @@ function InterspersedBannerCard({ banner, index = 0 }) {
           <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/65 via-black/20 to-transparent px-4 sm:px-6 py-2.5 sm:py-3.5 flex items-center justify-between gap-2 opacity-90 group-hover:opacity-100 transition-opacity">
             <span className="text-white font-extrabold text-xs sm:text-sm drop-shadow line-clamp-1">
               {banner.title}
-            </span>
-            <span className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/90 text-emerald-800 text-[10px] sm:text-xs font-black shadow-xs">
-              <span>Xem ngay</span>
-              <ChevronRight className="w-3 h-3" />
             </span>
           </div>
         )}
