@@ -82,7 +82,7 @@ export async function PUT(request, { params }) {
       await query(`
         UPDATE products p
         JOIN promotion_products pp ON p.id = pp.product_id
-        SET p.discount_price = ROUND(p.price * (1 - ? / 100), -3)
+        SET p.discount_price = ROUND(p.price * (1 - ? / 100), 0)
         WHERE pp.promotion_id = ?
       `, [discount_percent, id]);
     } else {
@@ -130,7 +130,7 @@ export async function PATCH(request, { params }) {
       await query(`
         UPDATE products p
         JOIN promotion_products pp ON p.id = pp.product_id
-        SET p.discount_price = ROUND(p.price * (1 - ? / 100), -3)
+        SET p.discount_price = ROUND(p.price * (1 - ? / 100), 0)
         WHERE pp.promotion_id = ?
       `, [promo.discount_percent, id]);
     } else {

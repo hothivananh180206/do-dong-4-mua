@@ -165,3 +165,12 @@ test('trang đăng nhập bằng Zalo và chế độ login QR hoạt động đ
   assert.doesNotMatch(zaloQrRoute, /Tài khoản quản trị vui lòng đăng nhập bằng mật khẩu/);
   assert.match(zaloQrRoute, /Tài khoản đã tồn tại/);
 });
+
+test('tính giá khuyến mãi làm tròn chính xác đến đồng (không làm tròn -3 gây sai %)', () => {
+  const promoRoute = fs.readFileSync(path.join(rootDir, 'app', 'api', 'promotions', '[id]', 'route.js'), 'utf8');
+  const promoProductsRoute = fs.readFileSync(path.join(rootDir, 'app', 'api', 'promotions', '[id]', 'products', 'route.js'), 'utf8');
+  assert.doesNotMatch(promoRoute, /ROUND\([^)]*-3\)/);
+  assert.doesNotMatch(promoProductsRoute, /ROUND\([^)]*-3\)/);
+  assert.match(promoRoute, /ROUND\(p\.price \* \(1 - \? \/ 100\), 0\)/);
+  assert.match(promoProductsRoute, /ROUND\(price \* \(1 - \? \/ 100\), 0\)/);
+});

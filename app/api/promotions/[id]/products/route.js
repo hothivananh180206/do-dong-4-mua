@@ -91,7 +91,7 @@ export async function POST(request, { params }) {
     if (currentPromo.status === 1) {
       await query(`
         UPDATE products
-        SET discount_price = ROUND(price * (1 - ? / 100), -3)
+        SET discount_price = ROUND(price * (1 - ? / 100), 0)
         WHERE id IN (${placeholders})
       `, [currentPromo.discount_percent, ...productIds]);
     }
