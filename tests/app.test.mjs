@@ -99,3 +99,43 @@ test('sắp xếp, đổi vị trí banner từ 1 xuống 2 và xen kẽ banner 
   assert.equal(sections[1].banner?.id, 10);
   assert.deepEqual(trailingBanners.map((b) => b.id), [30]);
 });
+
+test('tính toán kích thước phủ kín và tọa độ cắt banner chuẩn 4:1 khi phóng to / di chuyển', async () => {
+  const {
+    computeBannerCoverBaseSize,
+    computeBannerCropGeometry,
+  } = await import('../lib/banner-layout.js');
+
+  // Ảnh 16:9 (1600x900) trong khung 4:1 (400x100) phải phủ kín chiều rộng 400 -> cao 225
+  const baseWide = computeBannerCoverBaseSize(400, 100, 1600, 900);
+  assert.equal(baseWide.width, 400);
+  assert.equal(baseWide.height, 225);
+
+  // Ảnh 4:1 gốc (2000x500) phóng to 1.25x để cắt bỏ 20% viền hai bên
+  const geoZoom = computeBannerCropGeometry({
+    frameWidth: 400,
+    frameHeight: 100,
+    naturalWidth: 2000,
+    naturalHeight: 500,
+    scale: 1.25,
+    positionX: 0,
+    positionY: 0,
+  });
+  assert.equal(geoZoom.coversFrame, true);
+  assert.equal(Math.round(geoZoom.croppedNaturalWidth), 1600);
+  assert.equal(Math.round(geoZoom.croppedNaturalHeight), 400);
+  assert.equal(geoZoom.targetWidth, 1600);
+  assert.equal(geoZoom.targetHeight, 400);
+
+  // Khi thu nhỏ dưới 1 (0.8x) sẽ bị hở viền khung 4:1
+  const geoUnder = computeBannerCropGeometry({
+    frameWidth: 400,
+    frameHeight: 100,
+    naturalWidth: 2000,
+    naturalHeight: 500,
+    scale: 0.8,
+    positionX: 0,
+    positionY: 0,
+  });
+  assert.equal(geoUnder.coversFrame, false);
+});

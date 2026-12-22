@@ -1855,13 +1855,14 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const handleCreateBanner = async (e) => {
+  const handleCreateBanner = async (e, overrideImageUrl = '') => {
     e.preventDefault();
+    const finalImageUrl = (overrideImageUrl || newBanner.image_url || '').trim();
     if (!newBanner.title || !newBanner.title.trim()) {
       showToast('Vui lòng nhập tiêu đề banner!', 'warning');
       return;
     }
-    if (!newBanner.image_url || !newBanner.image_url.trim()) {
+    if (!finalImageUrl) {
       showToast('Vui lòng tải lên hoặc nhập liên kết ảnh banner!', 'warning');
       return;
     }
@@ -1869,7 +1870,7 @@ export default function AdminDashboardPage() {
       const res = await fetch('/api/banners', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(newBanner),
+        body: JSON.stringify({ ...newBanner, image_url: finalImageUrl }),
       });
       const data = await res.json();
       if (data.success) {
@@ -1921,14 +1922,15 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const handleUpdateBanner = async (e) => {
+  const handleUpdateBanner = async (e, overrideImageUrl = '') => {
     e.preventDefault();
     if (!editingBanner) return;
+    const finalImageUrl = (overrideImageUrl || editingBanner.image_url || '').trim();
     if (!editingBanner.title || !editingBanner.title.trim()) {
       showToast('Vui lòng nhập tiêu đề banner!', 'warning');
       return;
     }
-    if (!editingBanner.image_url || !editingBanner.image_url.trim()) {
+    if (!finalImageUrl) {
       showToast('Vui lòng tải lên hoặc nhập liên kết ảnh banner!', 'warning');
       return;
     }
@@ -1939,7 +1941,7 @@ export default function AdminDashboardPage() {
         editingBanner.display_order,
         {
           title: editingBanner.title,
-          image_url: editingBanner.image_url,
+          image_url: finalImageUrl,
           link_url: editingBanner.link_url || '/',
           status: editingBanner.status !== undefined ? Number(editingBanner.status) : 1,
         }
@@ -1947,7 +1949,7 @@ export default function AdminDashboardPage() {
       const payloadList = updates.length > 0 ? updates : [{
         id: editingBanner.id,
         title: editingBanner.title,
-        image_url: editingBanner.image_url,
+        image_url: finalImageUrl,
         link_url: editingBanner.link_url || '/',
         display_order: editingBanner.display_order !== undefined ? parseInt(editingBanner.display_order, 10) : 1,
         status: editingBanner.status !== undefined ? Number(editingBanner.status) : 1,

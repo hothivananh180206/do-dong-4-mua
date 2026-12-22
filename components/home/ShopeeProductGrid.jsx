@@ -25,8 +25,8 @@ function InterspersedBannerCard({ banner, index = 0 }) {
         <img
           src={banner.image_url}
           alt={banner.title || `Banner ${index + 1}`}
-          className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500"
-          loading="lazy"
+          className="w-full h-full object-cover object-center"
+          loading={index === 0 ? 'eager' : 'lazy'}
         />
         {banner.title && (
           <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/65 via-black/20 to-transparent px-4 sm:px-6 py-2.5 sm:py-3.5 flex items-center justify-between gap-2 opacity-90 group-hover:opacity-100 transition-opacity">
