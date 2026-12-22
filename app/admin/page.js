@@ -178,6 +178,8 @@ const LOG_ACTION_LABELS = {
   TOGGLE_PROMOTION: 'Bật/Tắt khuyến mãi',
   ASSIGN_PROMOTION_PRODUCTS: 'Gán SP khuyến mãi',
   REMOVE_PROMOTION_PRODUCT: 'Gỡ SP khuyến mãi',
+  AUTO_EXPIRE_PROMOTION: 'Tự tắt KM hết hạn',
+  AUTO_ACTIVATE_PROMOTION: 'Tự bật KM đến hạn',
 
   // Banner
   CREATE_BANNER: 'Thêm banner',
@@ -662,8 +664,8 @@ export default function AdminDashboardPage() {
     title: '',
     description: '',
     discount_percent: 10,
-    start_date: new Date().toISOString().slice(0, 10),
-    end_date: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+    start_date: new Date().toLocaleDateString('en-CA'),
+    end_date: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toLocaleDateString('en-CA'),
   });
   const [newBranch, setNewBranch] = useState({ branch_name: '', phone: '', address: '' });
   const [newBanner, setNewBanner] = useState({ title: '', image_url: '', link_url: '/', display_order: 1 });
@@ -1531,10 +1533,10 @@ export default function AdminDashboardPage() {
           title: '',
           description: '',
           discount_percent: 10,
-          start_date: new Date().toISOString().slice(0, 10),
-          end_date: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+          start_date: toDateInputValue(new Date()),
+          end_date: toDateInputValue(new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)),
         });
-        showToast('Thêm chương trình khuyến mãi thành công!', 'success');
+        showToast(data.message || 'Thêm chương trình khuyến mãi thành công!', 'success');
         loadData();
       } else {
         showToast(data.message || 'Lỗi thêm khuyến mãi', 'error');
@@ -1615,7 +1617,7 @@ export default function AdminDashboardPage() {
   };
 
   const handleTogglePromotionStatus = async (pr) => {
-    const newStatus = pr.status === 1 ? 0 : 1;
+    const newStatus = pr.status === 0 ? 1 : 0;
     try {
       const res = await fetch(`/api/promotions/${pr.id}`, {
         method: 'PATCH',
@@ -1624,7 +1626,7 @@ export default function AdminDashboardPage() {
       });
       const data = await res.json();
       if (data.success) {
-        showToast(newStatus === 1 ? `Đã kích hoạt chương trình "${pr.title}"!` : `Đã dừng chương trình "${pr.title}"!`, 'success');
+        showToast(data.message || (newStatus === 1 ? `Đã kích hoạt chương trình "${pr.title}"!` : `Đã dừng chương trình "${pr.title}"!`), 'success');
         loadData();
       } else {
         showToast(data.message || 'Lỗi cập nhật trạng thái', 'error');

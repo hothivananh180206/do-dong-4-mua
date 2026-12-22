@@ -185,3 +185,95 @@ test('mở modal chỉnh sửa danh mục và khuyến mãi điền đầy đủ
   assert.doesNotMatch(adminPage, /onOpenEditCategoryModal=\{\(c\)\s*=>\s*setEditCategoryModal\(\{\s*isOpen:\s*true,\s*category:/);
   assert.doesNotMatch(adminPage, /onOpenEditPromotionModal=\{\(p\)\s*=>\s*setEditPromotionModal\(\{\s*isOpen:\s*true,\s*promotion:/);
 });
+
+test('chuẩn hóa ngày kết thúc 23:59:59+07:00 và tự động bật/tắt khuyến mãi theo thời gian', async () => {
+  const {
+    parsePromotionDateInput,
+    resolvePromotionLifecycleStatus,
+    syncPromotionLifecycle,
+  } = await import('../lib/promotion-lifecycle.js');
+
+  const start = parsePromotionDateInput('2026-12-23', { endOfDay: false });
+  const end = parsePromotionDateInput('2026-12-23', { endOfDay: true });
+  assert.equal(start.toISOString(), '2026-12-22T17:00:00.000Z');
+  assert.equal(end.toISOString(), '2026-12-23T16:59:59.000Z');
+
+  // Trước 00:00 ngày 23/12 VN -> Chờ bắt đầu (status = 2, chưa giảm giá)
+  const beforeStart = resolvePromotionLifecycleStatus({
+    desiredStatus: 1,
+    startDate: start,
+    endDate: end,
+    now: new Date('2026-12-22T16:59:59.000Z'),
+  });
+  assert.deepEqual(beforeStart, { effectiveStatus: 2, shouldApplyDiscount: false, phase: 'scheduled' });
+
+  // Trong ngày 23/12 VN (23:58:00+07:00) -> Đang áp dụng (status = 1)
+  const duringDay = resolvePromotionLifecycleStatus({
+    desiredStatus: 1,
+    startDate: start,
+    endDate: end,
+    now: new Date('2026-12-23T16:58:00.000Z'),
+  });
+  assert.deepEqual(duringDay, { effectiveStatus: 1, shouldApplyDiscount: true, phase: 'active' });
+
+  // Sang 00:00:01 ngày 24/12 VN -> Hết hạn (status = 0, tắt giảm giá)
+  const afterEnd = resolvePromotionLifecycleStatus({
+    desiredStatus: 1,
+    startDate: start,
+    endDate: end,
+    now: new Date('2026-12-23T17:00:01.000Z'),
+  });
+  assert.deepEqual(afterEnd, { effectiveStatus: 0, shouldApplyDiscount: false, phase: 'expired' });
+
+  // Tạm dừng thủ công trong thời gian còn hiệu lực vẫn giữ status = 0
+  const manualPause = resolvePromotionLifecycleStatus({
+    desiredStatus: 0,
+    startDate: start,
+    endDate: end,
+    now: new Date('2026-12-23T10:00:00.000Z'),
+  });
+  assert.deepEqual(manualPause, { effectiveStatus: 0, shouldApplyDiscount: false, phase: 'paused' });
+
+  // Kiểm thử syncPromotionLifecycle gọi SQL tắt KM hết hạn, đẩy KM chưa tới giờ về 2, và bật KM đến hạn
+  const executed = [];
+  const fakeQuery = async (sql, params = []) => {
+    executed.push({ sql, params });
+    if (sql.includes('WHERE status IN (1, 2) AND end_date < ?')) {
+      return [{ id: 10, title: 'KM hết hạn' }];
+    }
+    if (sql.includes('WHERE status = 1 AND start_date > ?')) {
+      return [{ id: 11, title: 'KM chưa tới ngày' }];
+    }
+    if (sql.includes('WHERE status = 2 AND start_date <= ? AND end_date >= ?')) {
+      return [{ id: 12, title: 'KM tới ngày chạy' }];
+    }
+    return [];
+  };
+
+  const summary = await syncPromotionLifecycle(fakeQuery, new Date('2026-12-23T10:00:00.000Z'));
+  assert.deepEqual(summary, {
+    expiredIds: [10],
+    deferredIds: [11],
+    activatedIds: [12],
+  });
+  assert.ok(executed.some((e) => e.sql.includes('UPDATE promotions SET status = 0 WHERE id IN (?)') && e.params[0] === 10));
+  assert.ok(executed.some((e) => e.sql.includes('JOIN promotion_products pp ON p.id = pp.product_id') && e.sql.includes('SET p.discount_price = NULL')));
+  assert.ok(executed.some((e) => e.sql.includes('UPDATE promotions SET status = 2 WHERE id IN (?)') && e.params[0] === 11));
+  assert.ok(executed.some((e) => e.sql.includes('UPDATE promotions SET status = 1 WHERE id IN (?)') && e.params[0] === 12));
+  assert.ok(executed.some((e) => e.sql.includes('ROUND(p.price * (1 - pr.discount_percent / 100), 0)')));
+
+  // Kiểm tra các route bán hàng / đặt hàng / gán sản phẩm đều đồng bộ vòng đời khuyến mãi
+  for (const relPath of [
+    ['app', 'api', 'products', 'route.js'],
+    ['app', 'api', 'products', 'discounted', 'route.js'],
+    ['app', 'api', 'products', '[id]', 'route.js'],
+    ['app', 'api', 'cart', 'route.js'],
+    ['app', 'api', 'orders', 'route.js'],
+    ['app', 'api', 'promotions', 'route.js'],
+    ['app', 'api', 'promotions', '[id]', 'route.js'],
+    ['app', 'api', 'promotions', '[id]', 'products', 'route.js'],
+  ]) {
+    const content = fs.readFileSync(path.join(rootDir, ...relPath), 'utf8');
+    assert.match(content, /syncPromotionLifecycle/);
+  }
+});

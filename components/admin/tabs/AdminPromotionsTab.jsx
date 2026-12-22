@@ -66,6 +66,7 @@ export default function AdminPromotionsTab({
           >
             <option value="">Tất cả trạng thái</option>
             <option value="1">Đang áp dụng</option>
+            <option value="2">Chờ bắt đầu</option>
             <option value="0">Đã dừng</option>
           </select>
         </div>
@@ -113,7 +114,9 @@ export default function AdminPromotionsTab({
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {paginatedPromotions.map((pr) => {
-                  const isExpired = pr.end_date && new Date(pr.end_date) < new Date();
+                  const now = new Date();
+                  const isExpired = pr.end_date && new Date(pr.end_date) < now;
+                  const isNotStarted = pr.start_date && new Date(pr.start_date) > now;
                   return (
                     <tr key={pr.id} className="hover:bg-slate-50/80 transition">
                       <td className="py-3 px-4 font-mono font-bold text-slate-400 whitespace-nowrap">
@@ -147,6 +150,10 @@ export default function AdminPromotionsTab({
                             <span className="inline-block text-[10px] text-rose-600 font-bold bg-rose-50 border border-rose-100 px-1.5 py-0.5 rounded">
                               Hết hạn
                             </span>
+                          ) : isNotStarted ? (
+                            <span className="inline-block text-[10px] text-amber-700 font-bold bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">
+                              Chưa tới ngày
+                            </span>
                           ) : (
                             <span className="inline-block text-[10px] text-emerald-600 font-bold bg-emerald-50 border border-emerald-100 px-1.5 py-0.5 rounded">
                               Còn hiệu lực
@@ -170,10 +177,14 @@ export default function AdminPromotionsTab({
                       <td className="py-3 px-4 whitespace-nowrap">
                         <span
                           className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                            pr.status === 1 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
+                            pr.status === 1
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : pr.status === 2
+                                ? 'bg-amber-100 text-amber-800'
+                                : 'bg-slate-100 text-slate-600'
                           }`}
                         >
-                          {pr.status === 1 ? 'Đang áp dụng' : 'Đã dừng'}
+                          {pr.status === 1 ? 'Đang áp dụng' : pr.status === 2 ? 'Chờ bắt đầu' : 'Đã dừng'}
                         </span>
                       </td>
 
@@ -203,15 +214,15 @@ export default function AdminPromotionsTab({
                           <button
                             type="button"
                             onClick={() => onTogglePromotionStatus(pr)}
-                            title={pr.status === 1 ? 'Tạm dừng áp dụng khuyến mãi' : 'Kích hoạt lại khuyến mãi'}
+                            title={pr.status === 0 ? 'Kích hoạt lại khuyến mãi' : 'Tạm dừng áp dụng khuyến mãi'}
                             className={`flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                              pr.status === 1
-                                ? 'bg-amber-50 hover:bg-amber-100 text-amber-700'
-                                : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700'
+                              pr.status === 0
+                                ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700'
+                                : 'bg-amber-50 hover:bg-amber-100 text-amber-700'
                             }`}
                           >
-                            {pr.status === 1 ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                            <span className="text-[11px]">{pr.status === 1 ? 'Dừng' : 'Bật'}</span>
+                            {pr.status === 0 ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                            <span className="text-[11px]">{pr.status === 0 ? 'Bật' : 'Dừng'}</span>
                           </button>
 
                           {/* Xóa */}

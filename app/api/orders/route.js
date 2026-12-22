@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
 import { calculateShippingFee } from '@/lib/shipping';
 import { hashPassword } from '@/lib/auth-passwords';
+import { syncPromotionLifecycle } from '@/lib/promotion-lifecycle';
 
 export async function GET(request) {
   try {
@@ -140,6 +141,7 @@ export async function POST(request) {
     }
 
     // Verify and calculate item prices from DB to avoid client-side tampering
+    await syncPromotionLifecycle(query);
     const productIds = items.map(item => item.id || item.product_id);
     const dbProducts = await query(
       `SELECT id, name, price, discount_price, stock FROM products WHERE id IN (${productIds.map(() => '?').join(',')})`,

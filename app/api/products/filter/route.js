@@ -1,8 +1,10 @@
 import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
+import { syncPromotionLifecycle } from '@/lib/promotion-lifecycle';
 
 export async function GET(request) {
   try {
+    await syncPromotionLifecycle(query);
     const { searchParams } = new URL(request.url);
     const category_id = searchParams.get('category_id');
     const min_price = searchParams.get('min_price');

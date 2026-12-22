@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
+import { syncPromotionLifecycle } from '@/lib/promotion-lifecycle';
 
 // API 33: Lấy giỏ hàng của người dùng (từ CSDL)
 export async function GET(request) {
   try {
+    await syncPromotionLifecycle(query);
     const { searchParams } = new URL(request.url);
     const userId = searchParams.get('user_id');
 

@@ -54,6 +54,8 @@ const LOG_ACTION_LABELS = {
   TOGGLE_PROMOTION: 'Bật/Tắt khuyến mãi',
   ASSIGN_PROMOTION_PRODUCTS: 'Gán SP khuyến mãi',
   REMOVE_PROMOTION_PRODUCT: 'Gỡ SP khuyến mãi',
+  AUTO_EXPIRE_PROMOTION: 'Tự tắt KM hết hạn',
+  AUTO_ACTIVATE_PROMOTION: 'Tự bật KM đến hạn',
 
   // Banner
   CREATE_BANNER: 'Thêm banner',

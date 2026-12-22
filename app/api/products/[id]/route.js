@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
+import { syncPromotionLifecycle } from '@/lib/promotion-lifecycle';
 import fs from 'fs';
 import path from 'path';
 
@@ -21,6 +22,7 @@ function deletePhysicalFile(imageUrl) {
 
 export async function GET(request, { params }) {
   try {
+    await syncPromotionLifecycle(query);
     const { id } = await params;
     const { searchParams } = new URL(request.url);
     const all = searchParams.get('all') === '1' || searchParams.get('all') === 'true';

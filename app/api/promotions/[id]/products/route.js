@@ -1,9 +1,15 @@
 import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
+import {
+  formatMysqlDate,
+  resolvePromotionLifecycleStatus,
+  syncPromotionLifecycle,
+} from '@/lib/promotion-lifecycle';
 
 // API 31: Lấy danh sách sản phẩm đã gán vào chương trình
 export async function GET(request, { params }) {
   try {
+    await syncPromotionLifecycle(query);
     const { id } = await params;
     const products = await query(`
       SELECT p.id, p.name, p.price, p.discount_price, p.thumbnail, p.unit, p.stock, c.name as category_name
@@ -24,6 +30,7 @@ export async function GET(request, { params }) {
 // API 31: Gán sản phẩm vào chương trình khuyến mãi (Kèm kiểm tra quy tắc BR-014)
 export async function POST(request, { params }) {
   try {
+    await syncPromotionLifecycle(query);
     const { id } = await params;
     const body = await request.json();
     let productIds = body.product_ids || (body.product_id ? [body.product_id] : []);
@@ -46,13 +53,6 @@ export async function POST(request, { params }) {
 
     // 2. Kiểm tra quy tắc BR-014:
     // "Không áp dụng nhiều chương trình giảm giá đồng thời trên cùng một sản phẩm."
-    // Tìm xem các sản phẩm được chọn có đang nằm trong chương trình khuyến mãi nào khác đang hoạt động hay không
-    const formatMysqlDate = (d) => {
-      const dateObj = new Date(d);
-      const pad = (n) => String(n).padStart(2, '0');
-      return `${dateObj.getFullYear()}-${pad(dateObj.getMonth() + 1)}-${pad(dateObj.getDate())} ${pad(dateObj.getHours())}:${pad(dateObj.getMinutes())}:${pad(dateObj.getSeconds())}`;
-    };
-
     const promoStartStr = formatMysqlDate(currentPromo.start_date);
     const promoEndStr = formatMysqlDate(currentPromo.end_date);
 
@@ -64,7 +64,7 @@ export async function POST(request, { params }) {
       JOIN promotions pr ON pp.promotion_id = pr.id
       WHERE p.id IN (${placeholders})
         AND pr.id != ?
-        AND pr.status = 1
+        AND pr.status IN (1, 2)
         AND (pr.start_date <= ? AND pr.end_date >= ?)
       LIMIT 1
     `, [...productIds, id, promoEndStr, promoStartStr]);
@@ -87,8 +87,15 @@ export async function POST(request, { params }) {
       }
     }
 
-    // 4. Nếu chương trình đang hoạt động (status = 1), cập nhật ngay discount_price cho các sản phẩm
-    if (currentPromo.status === 1) {
+    // 4. Chỉ áp dụng ngay discount_price khi chương trình đang bật và nằm trong khoảng [start_date, end_date]
+    const lifecycle = resolvePromotionLifecycleStatus({
+      desiredStatus: currentPromo.status,
+      startDate: currentPromo.start_date,
+      endDate: currentPromo.end_date,
+      now: new Date(),
+    });
+
+    if (lifecycle.shouldApplyDiscount) {
       await query(`
         UPDATE products
         SET discount_price = ROUND(price * (1 - ? / 100), 0)
@@ -102,9 +109,15 @@ export async function POST(request, { params }) {
       ['ASSIGN_PROMOTION_PRODUCTS', 'PROMOTION', `Gán ${addedCount} sản phẩm vào chương trình khuyến mãi "${currentPromo.title}" (ID #${id})`]
     );
 
+    const assignMessage = lifecycle.shouldApplyDiscount
+      ? `Đã gán thành công ${addedCount} sản phẩm vào chương trình khuyến mãi "${currentPromo.title}"!`
+      : lifecycle.phase === 'scheduled'
+        ? `Đã gán ${addedCount} sản phẩm vào "${currentPromo.title}". Giá giảm sẽ tự động áp dụng khi đến ngày bắt đầu!`
+        : `Đã gán ${addedCount} sản phẩm vào "${currentPromo.title}" (hiện chưa áp giá giảm vì chương trình đang dừng hoặc đã hết hạn).`;
+
     return NextResponse.json({
       success: true,
-      message: `Đã gán thành công ${addedCount} sản phẩm vào chương trình khuyến mãi "${currentPromo.title}"!`,
+      message: assignMessage,
       added_count: addedCount
     });
   } catch (error) {

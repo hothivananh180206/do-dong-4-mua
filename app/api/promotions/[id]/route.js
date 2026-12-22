@@ -1,8 +1,16 @@
 import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
+import {
+  clearPromotionDiscounts,
+  formatMysqlDate,
+  parsePromotionDateInput,
+  resolvePromotionLifecycleStatus,
+  syncPromotionLifecycle,
+} from '@/lib/promotion-lifecycle';
 
 export async function GET(request, { params }) {
   try {
+    await syncPromotionLifecycle(query);
     const { id } = await params;
     const promos = await query('SELECT * FROM promotions WHERE id = ?', [id]);
     if (!promos || promos.length === 0) {
@@ -32,13 +40,25 @@ export async function GET(request, { params }) {
 export async function PUT(request, { params }) {
   try {
     const { id } = await params;
+    const existingPromos = await query('SELECT * FROM promotions WHERE id = ?', [id]);
+    if (!existingPromos || existingPromos.length === 0) {
+      return NextResponse.json({ success: false, message: 'Khuyến mãi không tồn tại' }, { status: 404 });
+    }
+    const existingPromo = existingPromos[0];
+
     const body = await request.json();
     const title = (body.title || body.name || '').trim();
     const discount_percent = parseFloat(body.discount_percent);
     const description = (body.description || '').trim();
-    const start_date = body.start_date ? new Date(body.start_date) : null;
-    const end_date = body.end_date ? new Date(body.end_date) : null;
-    const status = body.status !== undefined ? (body.status ? 1 : 0) : null;
+    const start_date = body.start_date
+      ? parsePromotionDateInput(body.start_date, { endOfDay: false })
+      : new Date(existingPromo.start_date);
+    const end_date = body.end_date
+      ? parsePromotionDateInput(body.end_date, { endOfDay: true })
+      : new Date(existingPromo.end_date);
+    const desiredStatus = body.status !== undefined
+      ? (Number(body.status) === 0 ? 0 : 1)
+      : (Number(existingPromo.status) === 0 ? 0 : 1);
 
     if (!title) {
       return NextResponse.json({ success: false, message: 'Vui lòng nhập tên chương trình khuyến mãi!' }, { status: 400 });
@@ -48,37 +68,43 @@ export async function PUT(request, { params }) {
       return NextResponse.json({ success: false, message: 'Phần trăm giảm giá phải từ 1% đến 100%!' }, { status: 400 });
     }
 
-    if (start_date && end_date && end_date < start_date) {
+    if (!start_date || !end_date) {
+      return NextResponse.json({ success: false, message: 'Định dạng ngày bắt đầu hoặc ngày kết thúc không hợp lệ!' }, { status: 400 });
+    }
+
+    if (end_date < start_date) {
       return NextResponse.json({ success: false, message: 'Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu!' }, { status: 400 });
     }
 
-    const formatMysqlDate = (d) => {
-      const pad = (n) => String(n).padStart(2, '0');
-      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
-    };
+    const now = new Date();
+    const lifecycle = resolvePromotionLifecycleStatus({
+      desiredStatus,
+      startDate: start_date,
+      endDate: end_date,
+      now,
+    });
 
     await query(`
       UPDATE promotions 
       SET title = ?,
           description = ?,
           discount_percent = ?,
-          start_date = COALESCE(?, start_date),
-          end_date = COALESCE(?, end_date),
-          status = COALESCE(?, status)
+          start_date = ?,
+          end_date = ?,
+          status = ?
       WHERE id = ?
     `, [
       title,
       description,
       discount_percent,
-      start_date ? formatMysqlDate(start_date) : null,
-      end_date ? formatMysqlDate(end_date) : null,
-      status,
+      formatMysqlDate(start_date),
+      formatMysqlDate(end_date),
+      lifecycle.effectiveStatus,
       id
     ]);
 
-    // Nếu % giảm giá thay đổi và khuyến mãi đang bật, đồng bộ lại giá giảm cho tất cả sản phẩm đang gán
-    const currentStatus = status !== null ? status : 1;
-    if (currentStatus === 1) {
+    // Chỉ áp giá giảm khi status = 1 và đang trong khoảng [start_date, end_date]
+    if (lifecycle.shouldApplyDiscount) {
       await query(`
         UPDATE products p
         JOIN promotion_products pp ON p.id = pp.product_id
@@ -86,13 +112,7 @@ export async function PUT(request, { params }) {
         WHERE pp.promotion_id = ?
       `, [discount_percent, id]);
     } else {
-      // Nếu tắt khuyến mãi, hủy giá giảm của các sản phẩm thuộc chương trình này
-      await query(`
-        UPDATE products p
-        JOIN promotion_products pp ON p.id = pp.product_id
-        SET p.discount_price = NULL
-        WHERE pp.promotion_id = ?
-      `, [id]);
+      await clearPromotionDiscounts(query, [id], formatMysqlDate(now));
     }
 
     await query(
@@ -100,7 +120,14 @@ export async function PUT(request, { params }) {
       ['UPDATE_PROMOTION', 'PROMOTION', `Cập nhật chương trình khuyến mãi ID #${id}: "${title}" (Giảm ${discount_percent}%)`]
     );
 
-    return NextResponse.json({ success: true, message: 'Cập nhật chương trình khuyến mãi thành công!' });
+    const message =
+      lifecycle.phase === 'scheduled'
+        ? 'Cập nhật thành công! Chương trình sẽ tự động bật và áp giá giảm khi đến ngày bắt đầu.'
+        : lifecycle.phase === 'expired' && desiredStatus === 1
+          ? 'Đã lưu khuyến mãi! Vì ngày kết thúc đã qua nên hệ thống tự tắt khuyến mãi và bỏ giảm giá sản phẩm.'
+          : 'Cập nhật chương trình khuyến mãi thành công!';
+
+    return NextResponse.json({ success: true, message, status: lifecycle.effectiveStatus });
   } catch (error) {
     console.error('Error updating promotion:', error);
     return NextResponse.json({ success: false, message: error.message }, { status: 500 });
@@ -109,6 +136,7 @@ export async function PUT(request, { params }) {
 
 export async function PATCH(request, { params }) {
   try {
+    await syncPromotionLifecycle(query);
     const { id } = await params;
     const body = await request.json();
 
@@ -118,15 +146,29 @@ export async function PATCH(request, { params }) {
     }
     const promo = promos[0];
 
-    let newStatus = promo.status === 1 ? 0 : 1;
+    let desiredStatus = promo.status === 0 ? 1 : 0;
     if (body.status !== undefined) {
-      newStatus = body.status === 1 || body.status === true ? 1 : 0;
+      desiredStatus = Number(body.status) === 0 ? 0 : 1;
     }
 
-    await query('UPDATE promotions SET status = ? WHERE id = ?', [newStatus, id]);
+    const now = new Date();
+    const lifecycle = resolvePromotionLifecycleStatus({
+      desiredStatus,
+      startDate: promo.start_date,
+      endDate: promo.end_date,
+      now,
+    });
 
-    if (newStatus === 1) {
-      // Bật lại: cập nhật lại discount_price cho sản phẩm
+    if (desiredStatus === 1 && lifecycle.phase === 'expired') {
+      return NextResponse.json({
+        success: false,
+        message: 'Chương trình khuyến mãi đã hết hạn. Vui lòng gia hạn ngày kết thúc trước khi bật lại!'
+      }, { status: 400 });
+    }
+
+    await query('UPDATE promotions SET status = ? WHERE id = ?', [lifecycle.effectiveStatus, id]);
+
+    if (lifecycle.shouldApplyDiscount) {
       await query(`
         UPDATE products p
         JOIN promotion_products pp ON p.id = pp.product_id
@@ -134,24 +176,32 @@ export async function PATCH(request, { params }) {
         WHERE pp.promotion_id = ?
       `, [promo.discount_percent, id]);
     } else {
-      // Dừng: hủy giá giảm
-      await query(`
-        UPDATE products p
-        JOIN promotion_products pp ON p.id = pp.product_id
-        SET p.discount_price = NULL
-        WHERE pp.promotion_id = ?
-      `, [id]);
+      await clearPromotionDiscounts(query, [id], formatMysqlDate(now));
     }
+
+    const statusText =
+      lifecycle.effectiveStatus === 1
+        ? 'Đang áp dụng'
+        : lifecycle.effectiveStatus === 2
+          ? 'Chờ bắt đầu'
+          : 'Đã dừng';
 
     await query(
       'INSERT INTO system_logs (user_id, action, module, description) VALUES (1, ?, ?, ?)',
-      ['TOGGLE_PROMOTION', 'PROMOTION', `Chuyển trạng thái khuyến mãi #${id} ("${promo.title}") sang: ${newStatus === 1 ? 'Đang áp dụng' : 'Đã dừng'}`]
+      ['TOGGLE_PROMOTION', 'PROMOTION', `Chuyển trạng thái khuyến mãi #${id} ("${promo.title}") sang: ${statusText}`]
     );
+
+    const message =
+      lifecycle.effectiveStatus === 1
+        ? 'Đã kích hoạt chương trình khuyến mãi!'
+        : lifecycle.effectiveStatus === 2
+          ? 'Chương trình chưa tới ngày bắt đầu — đã đặt Chờ bắt đầu và sẽ tự bật khi tới ngày!'
+          : 'Đã tạm dừng chương trình khuyến mãi!';
 
     return NextResponse.json({
       success: true,
-      message: newStatus === 1 ? 'Đã kích hoạt chương trình khuyến mãi!' : 'Đã tạm dừng chương trình khuyến mãi!',
-      status: newStatus
+      message,
+      status: lifecycle.effectiveStatus
     });
   } catch (error) {
     console.error('Error patching promotion:', error);
@@ -170,12 +220,7 @@ export async function DELETE(request, { params }) {
     const title = promos[0].title;
 
     // 1. Hủy giá giảm trên các sản phẩm đang áp dụng
-    await query(`
-      UPDATE products p
-      JOIN promotion_products pp ON p.id = pp.product_id
-      SET p.discount_price = NULL
-      WHERE pp.promotion_id = ?
-    `, [id]);
+    await clearPromotionDiscounts(query, [id], formatMysqlDate(new Date()));
 
     // 2. Xóa liên kết sản phẩm - khuyến mãi
     await query('DELETE FROM promotion_products WHERE promotion_id = ?', [id]);

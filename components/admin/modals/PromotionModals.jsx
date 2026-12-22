@@ -157,6 +157,7 @@ export default function PromotionModals({
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
                   >
                     <option value={1}>Đang áp dụng</option>
+                    <option value={2}>Chờ bắt đầu (tự bật khi tới ngày)</option>
                     <option value={0}>Tạm dừng</option>
                   </select>
                 </div>
@@ -196,7 +197,7 @@ export default function PromotionModals({
               </div>
 
               <p className="text-[11px] text-slate-400 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
-                Lưu ý: Thay đổi mức giảm % hoặc trạng thái sẽ tự động đồng bộ lại giá khuyến mãi cho tất cả sản phẩm đang liên kết.
+                Lưu ý: Hệ thống tự bật giảm giá khi đến ngày bắt đầu (00:00) và tự tắt khi hết ngày kết thúc (23:59:59).
               </p>
 
               <div className="pt-2 flex justify-end gap-2">
