@@ -177,3 +177,11 @@ test('tính giá khuyến mãi làm tròn chính xác đến đồng (không là
   assert.match(promoProductsRoute, /ROUND\(price \* \(1 - \? \/ 100\), 0\)/);
   assert.match(promoModal, /Math\.round\(p\.price \* \(1 - parseFloat\(assignProductsModal\.promotion\.discount_percent\) \/ 100\)\)/);
 });
+
+test('mở modal chỉnh sửa danh mục và khuyến mãi điền đầy đủ dữ liệu hiện tại', () => {
+  const adminPage = fs.readFileSync(path.join(rootDir, 'app', 'admin', 'page.js'), 'utf8');
+  assert.match(adminPage, /onOpenEditCategoryModal=\{openEditCategoryModal\}/);
+  assert.match(adminPage, /onOpenEditPromotionModal=\{openEditPromotionModal\}/);
+  assert.doesNotMatch(adminPage, /onOpenEditCategoryModal=\{\(c\)\s*=>\s*setEditCategoryModal\(\{\s*isOpen:\s*true,\s*category:/);
+  assert.doesNotMatch(adminPage, /onOpenEditPromotionModal=\{\(p\)\s*=>\s*setEditPromotionModal\(\{\s*isOpen:\s*true,\s*promotion:/);
+});

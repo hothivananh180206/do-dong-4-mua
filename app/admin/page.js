@@ -1417,7 +1417,7 @@ export default function AdminDashboardPage() {
     setEditCategoryModal({
       isOpen: true,
       category: cat,
-      name: cat.name,
+      name: cat.name || '',
       description: cat.description || '',
     });
   };
@@ -1544,15 +1544,26 @@ export default function AdminDashboardPage() {
     }
   };
 
+  const toDateInputValue = (value) => {
+    if (!value) return '';
+    if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value.trim())) {
+      return value.trim();
+    }
+    const d = new Date(value);
+    if (isNaN(d.getTime())) return '';
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  };
+
   const openEditPromotionModal = (pr) => {
     setEditPromotionModal({
       isOpen: true,
       promotion: pr,
       title: pr.title || '',
       description: pr.description || '',
-      discount_percent: pr.discount_percent || 10,
-      start_date: pr.start_date ? new Date(pr.start_date).toISOString().slice(0, 10) : '',
-      end_date: pr.end_date ? new Date(pr.end_date).toISOString().slice(0, 10) : '',
+      discount_percent: pr.discount_percent ?? 10,
+      start_date: toDateInputValue(pr.start_date),
+      end_date: toDateInputValue(pr.end_date),
       status: pr.status !== undefined ? pr.status : 1,
     });
   };
@@ -3645,7 +3656,7 @@ export default function AdminDashboardPage() {
                     <AdminCategoriesTab
                       categories={categories}
                       onOpenAddCategoryModal={() => setShowAddCategoryModal(true)}
-                      onOpenEditCategoryModal={(c) => setEditCategoryModal({ isOpen: true, category: { ...c } })}
+                      onOpenEditCategoryModal={openEditCategoryModal}
                       onToggleCategoryStatus={handleToggleCategoryStatus}
                       onDeleteCategory={handleDeleteCategory}
                     />
@@ -3666,7 +3677,7 @@ export default function AdminDashboardPage() {
                       promotionPageSize={promotionPageSize}
                       setPromotionPageSize={setPromotionPageSize}
                       onOpenAddPromotionModal={() => setShowAddPromotionModal(true)}
-                      onOpenEditPromotionModal={(p) => setEditPromotionModal({ isOpen: true, promotion: { ...p } })}
+                      onOpenEditPromotionModal={openEditPromotionModal}
                       onOpenAssignProductsModal={openAssignProductsModal}
                       onTogglePromotionStatus={handleTogglePromotionStatus}
                       onDeletePromotion={handleDeletePromotion}
