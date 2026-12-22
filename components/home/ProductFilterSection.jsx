@@ -208,7 +208,7 @@ export default function ProductFilterSection({
 
           {/* Sắp xếp */}
           <div className="flex items-center gap-1.5">
-            <span className="text-emerald-200 font-bold text-xs flex items-center gap-1">
+            <span className="text-gray-400 font-bold text-xs flex items-center gap-1">
               <SlidersHorizontal className="w-3.5 h-3.5" />
             </span>
             <select
@@ -228,7 +228,7 @@ export default function ProductFilterSection({
 
       {/* Active Filter Notification Bar */}
       {(currentSearch || currentCategory || currentSeason || inStockFilter || discountedFilter || minPriceParam || maxPriceParam) && (
-        <div className="bg-white/95 border border-emerald-200 px-4 py-2.5 rounded-2xl flex flex-wrap items-center justify-between gap-2 text-xs shadow-sm">
+        <div className="bg-emerald-50/80 border border-emerald-200 px-4 py-2.5 rounded-2xl flex flex-wrap items-center justify-between gap-2 text-xs shadow-sm">
           <div className="text-brand-900 font-medium flex flex-wrap items-center gap-1.5">
             <span className="font-bold text-slate-500">Đang lọc theo:</span>
             {currentSearch && (

@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import { 
   ShoppingBag, Search, Phone, ShieldCheck, MapPin, 
-  Sparkles, Menu, X, User, LogOut, Package,
+  Sparkles, Menu, X, User, LogIn, LogOut, Package,
   Leaf, Bell
 } from 'lucide-react';
 import { useCart } from './CartContext';
@@ -182,7 +182,7 @@ export default function Navbar() {
   if (pathname?.startsWith('/admin')) return null;
 
   return (
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-gray-100 shadow-sm transition-all">
+    <header className="sticky top-0 z-40 bg-[#064e3b] border-b border-brand-800 shadow-sm transition-all">
       {/* Top announcement bar */}
       <div className="bg-[#059669] text-white py-1.5 px-3 sm:px-6 lg:px-8 border-b border-brand-700 text-xs">
         <div className="w-full flex flex-wrap justify-between items-center gap-2">
@@ -241,16 +241,16 @@ export default function Navbar() {
           {/* Logo & Thuong hieu dong 100% (FR-043) */}
           {siteSettings === null ? (
             <div className="flex items-center gap-2.5">
-              <div className="w-10 h-10 rounded-full bg-gray-200 animate-pulse shrink-0"></div>
+              <div className="w-10 h-10 rounded-full bg-white/20 animate-pulse shrink-0"></div>
               <div className="space-y-1.5">
-                <div className="h-4 w-28 bg-gray-200 rounded animate-pulse"></div>
-                <div className="h-2.5 w-36 bg-gray-100 rounded animate-pulse"></div>
+                <div className="h-4 w-28 bg-white/20 rounded animate-pulse"></div>
+                <div className="h-2.5 w-36 bg-white/10 rounded animate-pulse"></div>
               </div>
             </div>
           ) : (
             <Link href="/" className="flex items-center gap-2.5 group shrink-0 cursor-pointer">
               {siteSettings?.logo_url ? (
-                <div className="w-10 h-10 rounded-full overflow-hidden flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform shadow-md border border-emerald-500/30">
+                <div className="w-10 h-10 rounded-full overflow-hidden flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform shadow-md border border-emerald-400/40 bg-white">
                   <img
                     src={siteSettings.logo_url}
                     alt={siteSettings?.site_name || "Logo"}
@@ -258,23 +258,23 @@ export default function Navbar() {
                   />
                 </div>
               ) : (
-                <div className="w-10 h-10 bg-gradient-to-br from-brand-600 to-brand-800 rounded-full flex items-center justify-center text-white shadow-md shadow-brand-600/20 group-hover:scale-105 transition-transform shrink-0">
+                <div className="w-10 h-10 bg-gradient-to-br from-brand-500 to-brand-700 rounded-full flex items-center justify-center text-white shadow-md shadow-black/20 group-hover:scale-105 transition-transform shrink-0">
                   <Leaf className="w-6 h-6 text-white" />
                 </div>
               )}
               <div>
-                <div className="text-xl font-black tracking-tight text-brand-900 flex items-center gap-1">
+                <div className="text-xl font-black tracking-tight text-white flex items-center gap-1">
                   {siteSettings?.site_name?.trim() ? (
                     <span>{siteSettings.site_name.trim()}</span>
                   ) : (
                     <>
                       <span>ĐỔ ĐỐNG</span>
-                      <span className="text-accent-500 font-extrabold">4 MÙA</span>
+                      <span className="text-accent-400 font-extrabold">4 MÙA</span>
                     </>
                   )}
                 </div>
                 {siteSettings?.site_slogan?.trim() ? (
-                  <p className="text-[11px] text-gray-500 font-bold uppercase tracking-wider">
+                  <p className="text-[11px] text-emerald-200 font-bold uppercase tracking-wider">
                     {siteSettings.site_slogan.trim()}
                   </p>
                 ) : null}
@@ -289,7 +289,7 @@ export default function Navbar() {
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Tìm kiếm xoài cát, táo Envy, sầu riêng, bưởi..."
-              className="w-full pl-4 pr-12 py-2 text-sm bg-gray-50 border border-gray-200 rounded-full focus:outline-none focus:ring-2 focus:ring-brand-600 focus:bg-white text-gray-900 placeholder:text-gray-400 transition"
+              className="w-full pl-4 pr-12 py-2 text-sm bg-white border border-white/20 rounded-full focus:outline-none focus:ring-2 focus:ring-brand-400 text-gray-900 placeholder:text-gray-400 transition shadow-sm"
             />
             <button
               type="submit"
@@ -307,7 +307,7 @@ export default function Navbar() {
                 <Link
                   href="/thong-tin-ca-nhan"
                   title="Xem và chỉnh sửa thông tin cá nhân"
-                  className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gray-50 hover:bg-brand-50 text-gray-800 hover:text-brand-700 text-xs font-bold border border-gray-200 transition cursor-pointer"
+                  className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/95 hover:bg-white text-brand-900 text-xs font-bold border border-white/20 transition cursor-pointer"
                 >
                   <User className="w-4 h-4 text-brand-600" />
                   <span className="truncate max-w-[120px]">{currentUser.full_name}</span>
@@ -315,23 +315,24 @@ export default function Navbar() {
                 <button
                   onClick={handleLogout}
                   title="Đăng xuất"
-                  className="p-2 text-gray-400 hover:text-red-600 rounded-xl hover:bg-red-50 transition cursor-pointer"
+                  className="p-2 text-emerald-200 hover:text-white rounded-xl hover:bg-white/10 transition cursor-pointer"
                   aria-label="Đăng xuất"
                 >
                   <LogOut className="w-4 h-4" />
                 </button>
               </div>
             ) : (
-              <div className="hidden sm:flex items-center gap-1.5">
+              <div className="hidden sm:flex items-center gap-2">
                 <Link
                   href="/dang-nhap"
-                  className="px-3 py-1.5 rounded-xl hover:bg-gray-100 text-gray-700 hover:text-brand-700 text-xs font-bold transition cursor-pointer"
+                  className="px-4 py-1.5 rounded-full bg-brand-600 hover:bg-brand-500 text-white text-xs font-extrabold shadow-sm transition cursor-pointer flex items-center gap-1.5"
                 >
-                  Đăng nhập
+                  <LogIn className="w-3.5 h-3.5" />
+                  <span>Đăng nhập</span>
                 </Link>
                 <Link
                   href="/dang-ky"
-                  className="px-4 py-1.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-xs font-extrabold shadow-sm transition cursor-pointer flex items-center gap-1.5"
+                  className="px-4 py-1.5 rounded-full bg-brand-600 hover:bg-brand-500 text-white text-xs font-extrabold shadow-sm transition cursor-pointer flex items-center gap-1.5"
                 >
                   <User className="w-3.5 h-3.5" />
                   <span>Đăng ký</span>
@@ -453,7 +454,7 @@ export default function Navbar() {
             {/* Mobile menu toggle */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 text-gray-600 hover:text-brand-700 lg:hidden rounded-xl hover:bg-gray-100 cursor-pointer"
+              className="p-2 text-emerald-100 hover:text-white lg:hidden rounded-xl hover:bg-white/10 cursor-pointer"
               aria-label="Mở danh mục"
             >
               {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -463,7 +464,7 @@ export default function Navbar() {
 
         {/* Mobile dropdown */}
         {mobileMenuOpen && (
-          <div className="lg:hidden mt-3 pt-3 border-t border-gray-200 space-y-3 pb-3 text-sm">
+          <div className="lg:hidden mt-3 p-3 rounded-2xl bg-white text-gray-800 space-y-3 text-sm shadow-lg">
             <form onSubmit={handleSearch} className="flex relative">
               <input
                 type="text"

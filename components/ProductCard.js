@@ -44,9 +44,9 @@ export default function ProductCard({ product }) {
   const SeasonIcon = seasonBadge?.icon;
 
   return (
-    <div className="group bg-white rounded-2xl border-2 border-emerald-100/80 hover:border-amber-300 shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between overflow-hidden">
+    <div className="group bg-[#ecfdf5] rounded-2xl border-[3px] border-emerald-500 hover:border-emerald-600 shadow-[0_8px_24px_-4px_rgba(6,78,59,0.16)] hover:shadow-[0_16px_32px_-6px_rgba(6,78,59,0.24)] hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between overflow-hidden">
       {/* Thumbnail area */}
-      <div className="relative aspect-square overflow-hidden bg-gradient-to-br from-emerald-50 via-amber-50/40 to-rose-50/40">
+      <div className="relative aspect-square overflow-hidden bg-white border-b-2 border-emerald-200">
         <Link href={`/san-pham/${product.id}`} className="block w-full h-full cursor-pointer">
           <img
             src={product.thumbnail || 'https://images.unsplash.com/photo-1610832958506-aa56368176cf?w=600&auto=format&fit=crop&q=80'}
@@ -91,9 +91,9 @@ export default function ProductCard({ product }) {
       </div>
 
       {/* Info area */}
-      <div className="p-4 flex flex-col flex-1 justify-between bg-gradient-to-b from-white to-emerald-50/25">
+      <div className="p-4 flex flex-col flex-1 justify-between">
         <div>
-          <div className="inline-flex items-center gap-1.5 text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider mb-1.5">
+          <div className="inline-flex items-center gap-1.5 text-[11px] text-emerald-800 bg-white border border-emerald-200 px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider mb-1.5 shadow-xs">
             <span className="w-1.5 h-1.5 rounded-full bg-gradient-to-r from-emerald-500 to-amber-500"></span>
             <span>{product.category_name || 'Đặc Sản 4 Mùa'}</span>
           </div>
@@ -104,7 +104,7 @@ export default function ProductCard({ product }) {
           </Link>
         </div>
 
-        <div className="mt-3 pt-3 border-t border-emerald-100/70 flex items-center justify-between gap-2">
+        <div className="mt-3 pt-3 border-t border-emerald-200/80 flex items-center justify-between gap-2">
           <div>
             <div className="flex items-baseline gap-1">
               <span className="text-lg font-black bg-gradient-to-r from-emerald-700 via-teal-600 to-orange-600 bg-clip-text text-transparent">

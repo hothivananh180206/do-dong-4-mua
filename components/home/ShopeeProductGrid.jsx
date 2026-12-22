@@ -189,7 +189,7 @@ export default function ShopeeProductGrid({
             <span>Xem Thêm Sản Phẩm</span>
             <ChevronDown className="w-4 h-4 text-white group-hover:translate-y-0.5 transition-transform" />
           </button>
-          <p className="text-xs text-emerald-100 font-semibold">
+          <p className="text-xs text-gray-500 font-semibold">
             Đang hiển thị {Math.min(visibleCount, products.length)} trên tổng số {products.length} sản phẩm
           </p>
         </div>
