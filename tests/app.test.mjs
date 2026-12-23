@@ -277,3 +277,48 @@ test('chuẩn hóa ngày kết thúc 23:59:59+07:00 và tự động bật/tắt
     assert.match(content, /syncPromotionLifecycle/);
   }
 });
+
+test('đăng xuất hoặc đổi tài khoản làm trống giỏ hàng nhưng giữ giỏ khi khách chưa đăng nhập chuyển sang đăng nhập', async () => {
+  const {
+    CART_STORAGE_KEY,
+    CHECKOUT_DRAFT_STORAGE_KEY,
+    getSessionUserId,
+    shouldResetCartOnAuthTransition,
+    clearPersistedCartStorage,
+  } = await import('../lib/cart-session.js');
+
+  assert.equal(getSessionUserId(null), null);
+  assert.equal(getSessionUserId({ id: 42 }), '42');
+
+  // Khách chưa đăng nhập -> mới đăng nhập / tạo tài khoản ở checkout: giữ giỏ hàng
+  assert.equal(shouldResetCartOnAuthTransition(null, 42), false);
+  // Khách chưa đăng nhập -> vẫn chưa đăng nhập: giữ giỏ hàng
+  assert.equal(shouldResetCartOnAuthTransition(null, null), false);
+  // Đang đăng nhập cùng user: giữ giỏ hàng
+  assert.equal(shouldResetCartOnAuthTransition(42, 42), false);
+  // Đang đăng nhập -> đăng xuất: làm trống giỏ hàng
+  assert.equal(shouldResetCartOnAuthTransition(42, null), true);
+  // Đổi sang tài khoản khác: làm trống giỏ hàng
+  assert.equal(shouldResetCartOnAuthTransition(42, 99), true);
+
+  // Kiểm tra clearPersistedCartStorage xóa đúng key khỏi storage
+  const removedLocal = [];
+  const removedSession = [];
+  clearPersistedCartStorage(
+    { removeItem: (k) => removedLocal.push(k) },
+    { removeItem: (k) => removedSession.push(k) }
+  );
+  assert.deepEqual(removedLocal, [CART_STORAGE_KEY]);
+  assert.deepEqual(removedSession, [CHECKOUT_DRAFT_STORAGE_KEY]);
+
+  // Kiểm tra clearAuthSession, CartContext, Navbar và Profile đồng bộ xóa giỏ khi đăng xuất
+  const authSessionSrc = fs.readFileSync(path.join(rootDir, 'lib', 'auth-session.js'), 'utf8');
+  assert.match(authSessionSrc, /clearPersistedCartStorage/);
+  const cartContextSrc = fs.readFileSync(path.join(rootDir, 'components', 'CartContext.js'), 'utf8');
+  assert.match(cartContextSrc, /shouldResetCartOnAuthTransition/);
+  assert.match(cartContextSrc, /auth-change/);
+  const navbarSrc = fs.readFileSync(path.join(rootDir, 'components', 'Navbar.js'), 'utf8');
+  assert.match(navbarSrc, /clearCart\(\)/);
+  const profileSrc = fs.readFileSync(path.join(rootDir, 'app', 'thong-tin-ca-nhan', 'page.js'), 'utf8');
+  assert.match(profileSrc, /clearCart\(\)/);
+});

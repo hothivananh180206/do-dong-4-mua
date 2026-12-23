@@ -1,7 +1,14 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { getAuthSession, STORAGE_KEY as AUTH_STORAGE_KEY } from '@/lib/auth-session';
+import {
+  CART_STORAGE_KEY,
+  clearPersistedCartStorage,
+  getSessionUserId,
+  shouldResetCartOnAuthTransition,
+} from '@/lib/cart-session';
 
 const CartContext = createContext();
 
@@ -10,11 +17,14 @@ export function CartProvider({ children }) {
   const [isLoaded, setIsLoaded] = useState(false);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState(null);
+  const activeUserIdRef = useRef(null);
 
-  // Load cart from localStorage on mount
+  // Load cart from localStorage on mount (sau khi kiểm tra phiên hợp lệ)
   useEffect(() => {
+    const session = getAuthSession();
+    activeUserIdRef.current = getSessionUserId(session);
     try {
-      const saved = localStorage.getItem('dodong4mua_cart');
+      const saved = localStorage.getItem(CART_STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
@@ -28,11 +38,51 @@ export function CartProvider({ children }) {
     }
   }, []);
 
+  // Làm trống giỏ hàng khi đăng xuất / hết phiên / đổi tài khoản (cùng tab & khác tab)
+  useEffect(() => {
+    const syncAuthCartTransition = () => {
+      const nextUserId = getSessionUserId(getAuthSession());
+      const prevUserId = activeUserIdRef.current;
+      if (shouldResetCartOnAuthTransition(prevUserId, nextUserId)) {
+        setItems([]);
+        setIsCartOpen(false);
+        clearPersistedCartStorage();
+      }
+      activeUserIdRef.current = nextUserId;
+    };
+
+    const handleStorage = (e) => {
+      if (e.key === AUTH_STORAGE_KEY || e.key === null) {
+        syncAuthCartTransition();
+        return;
+      }
+      if (e.key === CART_STORAGE_KEY) {
+        try {
+          const parsed = e.newValue ? JSON.parse(e.newValue) : [];
+          setItems(Array.isArray(parsed) ? parsed : []);
+        } catch {
+          setItems([]);
+        }
+      }
+    };
+
+    window.addEventListener('auth-change', syncAuthCartTransition);
+    window.addEventListener('storage', handleStorage);
+    return () => {
+      window.removeEventListener('auth-change', syncAuthCartTransition);
+      window.removeEventListener('storage', handleStorage);
+    };
+  }, []);
+
   // Save cart to localStorage on changes - TUYỆT ĐỐI CHỈ LƯU SAU KHI ĐÃ LOAD XONG
   useEffect(() => {
     if (!isLoaded) return;
     try {
-      localStorage.setItem('dodong4mua_cart', JSON.stringify(items));
+      if (items.length === 0) {
+        localStorage.removeItem(CART_STORAGE_KEY);
+      } else {
+        localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items));
+      }
     } catch (e) {
       console.error('Failed to save cart to localStorage', e);
     }
@@ -116,6 +166,8 @@ export function CartProvider({ children }) {
 
   const clearCart = () => {
     setItems([]);
+    setIsCartOpen(false);
+    clearPersistedCartStorage();
   };
 
   const totalItems = items.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);

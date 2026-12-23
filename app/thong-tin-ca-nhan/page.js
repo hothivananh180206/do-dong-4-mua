@@ -9,10 +9,12 @@ import ProfileBreadcrumbHeader from '@/components/profile/ProfileBreadcrumbHeade
 import ProfileSidebarCard from '@/components/profile/ProfileSidebarCard';
 import ProfileInfoForm from '@/components/profile/ProfileInfoForm';
 import ChangePasswordForm from '@/components/profile/ChangePasswordForm';
+import { useCart } from '@/components/CartContext';
 import { getAuthSession, saveAuthSession, clearAuthSession } from '@/lib/auth-session';
 
 export default function ProfilePage() {
   const router = useRouter();
+  const { clearCart } = useCart();
   const [currentUser, setCurrentUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -155,6 +157,7 @@ export default function ProfilePage() {
         setNewPassword('');
         setConfirmPassword('');
         setTimeout(() => {
+          clearCart();
           clearAuthSession();
           router.push('/dang-nhap');
         }, 2000);
@@ -179,6 +182,7 @@ export default function ProfilePage() {
         });
       }
     } catch (e) {}
+    clearCart();
     clearAuthSession();
     router.push('/');
   };

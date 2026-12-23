@@ -16,7 +16,7 @@ import { formatDate, formatDateTime } from '@/lib/date';
 export default function Navbar() {
   const router = useRouter();
   const pathname = usePathname();
-  const { totalItems, setIsCartOpen } = useCart();
+  const { totalItems, setIsCartOpen, clearCart } = useCart();
   const [searchTerm, setSearchTerm] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [currentUser, setCurrentUser] = useState(null);
@@ -164,6 +164,7 @@ export default function Navbar() {
     } catch (e) {
       console.warn('Lỗi gọi API đăng xuất:', e);
     }
+    clearCart();
     clearAuthSession();
     setCurrentUser(null);
     router.push('/');
